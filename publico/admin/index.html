@@ -20,7 +20,7 @@
     <a href="#servidor">Servidor</a>
     <a href="#gaming">PC de jogos</a>
     <a href="#calendario">Calendário</a>
-    <a href="#musica">Música (Sonos)</a>
+    <a href="#musica">Música (Spotify / Sonos)</a>
     <a href="#cameras">Câmaras</a>
     <a href="#intervalos">Intervalos e histórico</a>
     <a href="#estado">Estado das ligações <span class="ponto" id="estadoGeral"></span></a>
@@ -150,12 +150,39 @@
   </section>
 
   <section id="musica">
-    <p class="sub">Controla a coluna Sonos (ou IKEA Symfonisk) pela rede de casa: o que está a tocar (incluindo o Spotify quando toca na coluna), tocar, pausar, mudar de música e volume. Vê <code>docs/musica.md</code>.</p>
+    <p class="sub">O widget Música mostra o que está a tocar e tem botões para tocar, pausar, mudar de música e volume. Vê <code>docs/musica.md</code>.</p>
+    <div class="campos">
+      <div><span class="rot">De onde vem a música</span><div class="opcoes" id="fonteMusica"></div></div>
+    </div>
+
+    <h3>Spotify (PC, telemóvel, coluna… qualquer dispositivo)</h3>
+    <p class="sub">Controlar a música pelo Spotify precisa de uma conta <b>Premium</b>. Só precisas de fazer isto uma vez.</p>
+    <div class="campos">
+      <div class="grupo" id="spotifyEstado"></div>
+      <ol class="passos">
+        <li>Abre <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>, entra com a tua conta e carrega em <b>Create app</b>.</li>
+        <li>Nome: <code>Dashboard</code>. Em <b>Redirect URIs</b> cola exatamente <code id="spRedirectTexto"></code> e carrega em <b>Add</b>. Em “Which API/SDKs” escolhe <b>Web API</b>. Guarda.</li>
+        <li>Abre a app criada → <b>Settings</b> e copia o <b>Client ID</b> para aqui:</li>
+      </ol>
+      <label>Client ID da app do Spotify<input id="spotify.client_id" placeholder="ex.: 3f1c9b0e2a7d4c...">
+      </label>
+      <label>Redirect URI (tem de ser igual ao da app)<input id="spotify.redirect_uri"></label>
+      <ol class="passos" start="4">
+        <li>Carrega em <b>Guardar</b> (em cima) e depois em <b>Ligar ao Spotify</b>. Abre uma página do Spotify: aceita.</li>
+        <li>O browser vai parar a uma página que <b>não abre</b> (endereço começado por <code>http://127.0.0.1</code>). É normal. Copia o endereço completo da barra de cima e cola-o aqui:</li>
+      </ol>
+      <div class="linha"><button class="botao" id="spLigar">Ligar ao Spotify</button></div>
+      <label>Endereço da página que não abriu<input id="spColado" placeholder="http://127.0.0.1:8090/callback?code=..."></label>
+      <div class="linha"><button class="botao" id="spConcluir">Concluir ligação</button><button class="mini perigo" id="spDesligar">Desligar o Spotify</button></div>
+    </div>
+
+    <h3>Coluna Sonos / IKEA Symfonisk</h3>
+    <p class="sub">Fala diretamente com a coluna pela rede de casa. Mostra o que toca na coluna (incluindo Spotify Connect, rádio, etc.), sem conta.</p>
     <div class="campos">
       <label class="check"><input type="checkbox" id="sonos.ativo"> Ativo</label>
       <label>Nome que aparece no widget<input id="sonos.nome" placeholder="Música"></label>
       <label>IP da coluna<input id="sonos.ip" placeholder="192.168.0.50" inputmode="decimal"></label>
-      <label>Atualizar a cada (segundos)<input id="intervalos.sonos_s" type="number" min="1"></label>
+      <label>Atualizar a música a cada (segundos)<input id="intervalos.sonos_s" type="number" min="1"></label>
     </div>
   </section>
 

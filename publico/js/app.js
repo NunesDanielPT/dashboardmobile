@@ -174,6 +174,8 @@
       }).join('');
       $('popTempo').classList.add('aberto');
     }
+    if (qual === 'relogio') window.abrirGlobo(CONFIG, ESTADO);
+    if (qual === 'agenda') window.abrirMes();
     if (qual === 'camara') {
       const cam = CONFIG.cameras.lista[w.opcao ?? 0];
       if (!cam) return;
@@ -184,6 +186,7 @@
   }
   function fecharTudo() {
     document.querySelectorAll('.pop.aberto').forEach((p) => p.classList.remove('aberto'));
+    window.fecharGlobo?.();
     $('pcVideo').src = 'about:blank';
   }
   document.querySelectorAll('.pop').forEach((p) => p.addEventListener('click', (e) => {

@@ -8,7 +8,7 @@
   let sujo = false;
 
   const HORAS = [[1, '1 hora'], [6, '6 horas'], [12, '12 horas'], [24, '24 horas'], [48, '2 dias'], [168, '7 dias'], [720, '30 dias']];
-  const ROTULOS = { servidor: 'Servidor (/proc e /sys)', stacks: 'Stacks (Docker)', tempo: 'Tempo (Open-Meteo)', sala: 'Sensor da sala (ESP32)', gaming: 'PC de jogos', sonos: 'Música (Sonos)', agenda: 'Calendário', cameras: 'Câmaras (go2rtc)', wol: 'Ligar o PC (Wake-on-LAN)' };
+  const ROTULOS = { servidor: 'Servidor (/proc e /sys)', stacks: 'Stacks (Docker)', tempo: 'Tempo (Open-Meteo)', sala: 'Sensor da sala (ESP32)', gaming: 'PC de jogos', musica: 'Música (Spotify / Sonos)', agenda: 'Calendário', cameras: 'Câmaras (go2rtc)', wol: 'Ligar o PC (Wake-on-LAN)' };
   const TITULOS = {};
   document.querySelectorAll('#menu a').forEach((a) => (TITULOS[a.hash.slice(1)] = a.firstChild.textContent.trim()));
 
@@ -368,6 +368,43 @@
   $('novoCal').onclick = () => { C.calendario.calendarios.push({ nome: '', url: '' }); redesenhar.cal(); alterado(); };
   $('novaCam').onclick = () => { C.cameras.lista.push({ nome: '', rtsp: '' }); redesenhar.cam(); alterado(); };
 
+  // ---------- música: fonte e Spotify ----------
+  function desenharMusica() {
+    const f = C.musica?.fonte || 'auto';
+    $('fonteMusica').innerHTML = [['auto', 'Automático (Spotify se estiver a tocar, senão a coluna)'], ['spotify', 'Só Spotify'], ['sonos', 'Só a coluna Sonos']]
+      .map(([k, n]) => `<button data-k="${k}" class="${f === k ? 'ativo' : ''}">${n}</button>`).join('');
+    $('spRedirectTexto').textContent = C.spotify?.redirect_uri || 'http://127.0.0.1:8090/callback';
+  }
+  $('fonteMusica').onclick = (e) => { const k = e.target.closest('button')?.dataset.k; if (k) { C.musica = { ...(C.musica || {}), fonte: k }; desenharMusica(); alterado(); } };
+  async function verSpotify() {
+    try {
+      const s = await (await fetch('/api/admin/spotify')).json();
+      $('spotifyEstado').innerHTML = s.ligado
+        ? `<span><span class="ponto" style="display:inline-block;margin-right:8px"></span>Ligado à conta <b>${esc(s.conta?.nome || '')}</b>${s.conta && !s.conta.premium ? ' · <span style="color:#fbbf24">sem Premium: só dá para ver o que toca, não para controlar</span>' : ''}</span>`
+        : '<span><span class="ponto mal" style="display:inline-block;margin-right:8px"></span>Spotify ainda não está ligado</span>';
+    } catch { /* tenta depois */ }
+  }
+  $('spLigar').onclick = async () => {
+    if (sujo) return aviso('Carrega primeiro em Guardar', true);
+    try {
+      const r = await fetch('/api/admin/spotify/link', { method: 'POST' });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.erro);
+      window.open(d.url, '_blank');
+    } catch (e) { aviso(e.message, true); }
+  };
+  $('spConcluir').onclick = async () => {
+    try {
+      const r = await fetch('/api/admin/spotify/concluir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ colado: $('spColado').value }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.erro);
+      $('spColado').value = '';
+      aviso(`Spotify ligado: ${d.conta?.nome || ''}`);
+      verSpotify();
+    } catch (e) { aviso('Erro: ' + e.message, true); }
+  };
+  $('spDesligar').onclick = async () => { await fetch('/api/admin/spotify/desligar', { method: 'POST' }); verSpotify(); };
+
   // ---------- tempo: procurar localidade ----------
   async function procurar() {
     const q = $('procLocal').value.trim();
@@ -440,6 +477,8 @@
     ligarCampos();
     desenharAparencia();
     desenharModoSala();
+    desenharMusica();
+    verSpotify();
     desenharSeparadores();
     desenharPainel();
     desenharListas();

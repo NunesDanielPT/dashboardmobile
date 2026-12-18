@@ -220,6 +220,50 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .camGrande{width:min(1200px,100%);height:100%;grid-template-rows:auto 1fr}
 .camGrande iframe{border:0;width:100%;height:100%;border-radius:14px;background:#000}
 
+/* globo */
+.caixaGlobo{width:min(1100px,100%)!important;height:100%;display:grid!important;grid-template-columns:minmax(0,1.4fr) minmax(220px,1fr);gap:16px!important;padding:12px 16px!important}
+.globoZona{position:relative;min-height:0}
+#globo{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.gAviso{position:absolute;inset:0;display:grid;place-items:center;opacity:.8}
+.gAviso[hidden]{display:none}
+.globoInfo{display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto}
+.gHora{font-size:clamp(34px,9vh,64px);font-weight:300;letter-spacing:-.03em;line-height:1}
+.gLinha{font-size:14px}
+.gCidades{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+.gCidades li{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.segmento{display:flex;background:rgba(255,255,255,.08);border-radius:12px;padding:3px}
+.segmento button{border:0;background:none;border-radius:9px;padding:0 14px;min-height:38px;font-size:14px}
+.segmento button.ativo{background:#fff;color:#0a0a10;font-weight:700}
+.fecharSec{border:1px solid rgba(255,255,255,.2);background:none;border-radius:12px;padding:0 14px;min-height:40px;font-size:14px;width:max-content}
+@media (orientation:portrait){.caixaGlobo{grid-template-columns:1fr;grid-template-rows:minmax(0,1.2fr) auto}}
+
+/* calendário do mês */
+.caixaMes{width:min(1200px,100%)!important;height:100%;display:flex!important;flex-direction:column;gap:8px!important;padding:10px 14px!important}
+.mCab{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mCab h2{margin:0;font-size:20px;min-width:9em;text-align:center}
+.mCab .fechar{margin-left:auto}
+.seta{border:0;background:rgba(255,255,255,.1);border-radius:50%;width:40px;height:40px;font-size:24px;line-height:1;display:grid;place-items:center;padding:0 0 3px}
+.mCorpo{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,2.3fr) minmax(200px,1fr);gap:12px}
+.mGrelha{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;min-height:0;touch-action:pan-y}
+.semana{font-size:11px;opacity:.6;text-align:center;padding-bottom:2px}
+.mDia{border:0;border-radius:8px;background:rgba(255,255,255,.05);padding:3px 4px;text-align:start;display:flex;flex-direction:column;gap:2px;overflow:hidden;min-height:0;font-size:11px}
+.mDia.fora{opacity:.3}
+.mDia.hoje .n{background:#ff375f;color:#fff;border-radius:99px;padding:0 6px}
+.mDia.escolhido{outline:2px solid #fff}
+.mDia>*{flex-shrink:0}
+.mDia .n{font-weight:700;font-size:12px;width:max-content}
+.mDia .ev{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid var(--c);padding-left:4px;font-size:10.5px;line-height:1.25}
+.mDia .ev b{font-weight:600;opacity:.85}
+.mDia .mais{font-size:10px;opacity:.7}
+.mDiaPainel{min-height:0;overflow-y:auto;background:rgba(255,255,255,.04);border-radius:12px;padding:10px 12px}
+.mDiaPainel h3{margin:0 0 8px;font-size:15px}
+.mDiaPainel ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.mDiaPainel li{border-left:4px solid var(--c);padding:2px 0 2px 10px;display:grid;gap:1px}
+.mDiaPainel time{font-size:12px;opacity:.75}
+.mDiaPainel small{font-size:12px;opacity:.7}
+.mDiaPainel .vazio{border:0;opacity:.7;padding:0}
+@media (orientation:portrait){.mCorpo{grid-template-columns:1fr;grid-template-rows:minmax(0,1.6fr) minmax(0,1fr)}}
+
 /* ---------- modo editor (dentro do admin) ---------- */
 .editor #paginas{overflow:hidden;scroll-snap-type:none}
 .editor .w{cursor:grab;touch-action:none}

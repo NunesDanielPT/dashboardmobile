@@ -44,7 +44,7 @@
 
   window.WIDGETS = {
     relogio: {
-      nome: 'Relógio e data', cor: '#2563eb', w: 2, h: 2,
+      nome: 'Relógio e data (toca para o globo)', cor: '#2563eb', w: 2, h: 2, clicavel: 'relogio',
       html: () => `<div class="rot" data-c="data"></div><div class="relogio" data-c="hora">--:--</div><div class="sec" data-c="ola"></div>`,
       atualizar(el, _E, C) {
         const d = new Date(), h = d.getHours();
@@ -91,7 +91,7 @@
     },
 
     proximos: {
-      nome: 'Próximos eventos', cor: '#7c3aed', w: 2, h: 1,
+      nome: 'Próximos eventos (toca para o mês)', cor: '#7c3aed', w: 2, h: 1, clicavel: 'agenda',
       html: () => `<div class="rot">Próximo na agenda</div><ul class="eventos" data-c="l"></ul>`,
       atualizar(el, E) {
         const hoje = new Date().toLocaleDateString('sv-SE');
@@ -101,13 +101,13 @@
     },
 
     agenda_hoje: {
-      nome: 'Agenda de hoje', cor: '#7c3aed', w: 2, h: 2,
+      nome: 'Agenda de hoje', cor: '#7c3aed', w: 2, h: 2, clicavel: 'agenda',
       html: () => `<div class="rot">Hoje</div><ul class="eventos" data-c="l"></ul>`,
       atualizar(el, E) { $(el, '[data-c=l]').innerHTML = eventos(E.agenda?.hoje, 'Dia livre'); }
     },
 
     agenda_amanha: {
-      nome: 'Agenda de amanhã', cor: '#9333ea', w: 2, h: 2,
+      nome: 'Agenda de amanhã', cor: '#9333ea', w: 2, h: 2, clicavel: 'agenda',
       html: () => `<div class="rot">Amanhã</div><ul class="eventos" data-c="l"></ul>`,
       atualizar(el, E) { $(el, '[data-c=l]').innerHTML = eventos(E.agenda?.amanha, 'Nada marcado'); }
     },
@@ -291,7 +291,7 @@
     },
 
     musica: {
-      nome: 'Música (coluna Sonos / Spotify)', cor: '#15803d', w: 2, h: 1, classe: () => 'musica',
+      nome: 'Música (Spotify / coluna Sonos)', cor: '#15803d', w: 2, h: 1, classe: () => 'musica',
       html: (_w, C) => `<div class="capaFundo" data-c="bg"></div>
         <div class="capa" data-c="capa">${ICONES.nota}</div>
         <div class="musicaCorpo">
@@ -309,9 +309,9 @@
           </div>
         </div>`,
       atualizar(el, E) {
-        const M = E.sonos || {};
+        const M = E.musica || E.sonos || {};
         const vol = $(el, '[data-c=vol]');
-        const enviar = (a, valor) => fetch(`/api/sonos/${a}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valor }) }).catch(() => {});
+        const enviar = (a, valor) => fetch(`/api/musica/${a}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valor }) }).catch(() => {});
         if (!el._ligado) {
           el._ligado = true;
           el.addEventListener('click', (e) => {
@@ -326,13 +326,13 @@
         }
         el.classList.toggle('apagado', !M.online);
         if (!M.online) {
-          $(el, '[data-c=t]').textContent = M.desativado ? 'Música desativada' : 'Coluna desligada';
-          $(el, '[data-c=a]').textContent = M.desativado ? 'Ativa no painel de admin' : 'Sem resposta da coluna';
+          $(el, '[data-c=t]').textContent = M.desativado ? 'Música por configurar' : 'Sem ligação à música';
+          $(el, '[data-c=a]').textContent = M.desativado ? 'Liga o Spotify ou a coluna no admin' : 'Spotify ou coluna sem resposta';
           return;
         }
         el._aTocar = M.a_tocar;
         $(el, '[data-c=t]').textContent = M.titulo || (M.a_tocar ? 'A tocar' : 'Nada a tocar');
-        $(el, '[data-c=a]').textContent = [M.artista, M.album].filter(Boolean).join(' · ');
+        $(el, '[data-c=a]').textContent = [M.artista, M.dispositivo ? `em ${M.dispositivo}` : M.album].filter(Boolean).join(' · ');
         const alternar = $(el, '[data-a=alternar]');
         const icone = M.a_tocar ? ICONES.pausa : ICONES.play;
         if (alternar.innerHTML !== icone) alternar.innerHTML = icone;

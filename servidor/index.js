@@ -19,12 +19,14 @@ import * as cameras from './fontes/cameras.js';
 import * as historico from './historico.js';
 import * as sonos from './fontes/sonos.js';
 import * as wol from './fontes/wol.js';
+import * as spotify from './fontes/spotify.js';
 
 const PORTA = Number(process.env.PORTA || 3000);
 const PUBLICO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'publico');
 
 await config.carregar();
 await historico.carregar();
+await spotify.carregar();
 historico.definirDias(config.obter().historico.dias);
 
 // ---------- estado partilhado ----------
@@ -36,6 +38,7 @@ const estado = {
   sala: historico.ultimo('sala'),
   gaming: { online: false },
   sonos: { online: false },
+  musica: { online: false },
   agenda: historico.ultimo('agenda') || { hoje: [], amanha: [], proximos: [] }
 };
 sala.restaurar(estado.sala);
@@ -116,20 +119,26 @@ const atualizar = {
     historico.lembrar('agenda', estado.agenda);
     marcar('agenda', true, `${estado.agenda.proximos.length} eventos nos próximos dias`);
   }),
-  sonos: agendar('sonos', () => I().sonos_s * 1000, async () => {
+  // Música: Spotify (qualquer dispositivo) e/ou coluna Sonos
+  musica: agendar('musica', () => I().sonos_s * 1000, async () => {
     const c = config.obter();
-    if (!c.sonos.ativo) {
-      estado.sonos = { online: false, desativado: true };
-      marcar('sonos', true, 'Desativado no painel de admin');
+    const fonte = c.musica?.fonte || 'auto';
+    const querSpotify = (fonte === 'spotify' || fonte === 'auto') && spotify.ligado();
+    const querSonos = (fonte === 'sonos' || fonte === 'auto') && c.sonos.ativo && !!c.sonos.ip;
+    const erros = [];
+    let sp = null, so = null;
+    if (querSpotify) { try { sp = await spotify.recolher(c); } catch (e) { erros.push(`Spotify: ${e.message}`); } }
+    if (querSonos && !sp?.a_tocar) { try { so = { ...(await sonos.recolher(c)), fonte: 'sonos' }; } catch (e) { erros.push(`Sonos: ${e.message}`); } }
+    const res = sp?.a_tocar ? sp : so?.a_tocar ? so : sp || so;
+    if (!res) {
+      estado.musica = { online: false, desativado: !querSpotify && !querSonos };
+      if (erros.length) throw new Error(erros.join(' · '));
+      marcar('musica', true, 'Nenhuma fonte de música configurada');
       return;
     }
-    try {
-      estado.sonos = await sonos.recolher(c);
-      marcar('sonos', true, estado.sonos.titulo ? `A tocar: ${estado.sonos.titulo}` : 'Ligado à coluna');
-    } catch (e) {
-      estado.sonos = { online: false };
-      throw new Error(`Coluna sem resposta (${e.message})`);
-    }
+    estado.musica = res;
+    if (so) estado.sonos = so;
+    marcar('musica', true, `${res.fonte === 'spotify' ? 'Spotify' : 'Sonos'}: ${res.titulo || 'parado'}${res.dispositivo ? ' em ' + res.dispositivo : ''}${erros.length ? ' (' + erros.join(' · ') + ')' : ''}`);
   }),
   cameras: agendar('cameras', () => 10 * 60000, async () => {
     marcar('cameras', true, await cameras.sincronizar(config.obter()));
@@ -176,7 +185,7 @@ app.put('/api/admin/config', async (req, res) => {
     await config.guardar(req.body);
     historico.definirDias(config.obter().historico.dias);
     // Atualiza já as fontes que dependem da configuração
-    atualizar.tempo(); atualizar.agenda(); atualizar.cameras(); atualizar.gaming(); atualizar.servidor(); atualizar.sala(); atualizar.sonos();
+    atualizar.tempo(); atualizar.agenda(); atualizar.cameras(); atualizar.gaming(); atualizar.servidor(); atualizar.sala(); atualizar.musica();
     ligarSala();
     enviarConfig();
     res.json({ ok: true });
@@ -210,16 +219,48 @@ app.post('/api/acoes/ligar-pc', async (_req, res) => {
   }
 });
 
-// Controlo da coluna: play, pausa, alternar, seguinte, anterior, volume, mais, menos, mudo
-app.post('/api/sonos/:acao', async (req, res) => {
+// Controlo da música: play, pausa, alternar, seguinte, anterior, volume, mais, menos
+app.post(['/api/musica/:acao', '/api/sonos/:acao'], async (req, res) => {
   try {
-    await sonos.acao(config.obter(), req.params.acao, req.body?.valor);
-    await atualizar.sonos();
+    const c = config.obter();
+    if (estado.musica?.fonte === 'spotify') await spotify.acao(c, req.params.acao, req.body?.valor, estado.musica);
+    else await sonos.acao(c, req.params.acao, req.body?.valor);
+    await new Promise((ok) => setTimeout(ok, 300)); // dá tempo ao Spotify/Sonos de mudar de estado
+    await atualizar.musica();
     for (const ws of wss.clients) enviar(ws, { tipo: 'estado', estado });
     res.json({ ok: true });
   } catch (e) {
     res.status(400).json({ ok: false, erro: e.message });
   }
+});
+
+// Calendário de um mês: /api/agenda?ano=2026&mes=12
+app.get('/api/agenda', async (req, res) => {
+  const agora = new Date();
+  const ano = Number(req.query.ano) || agora.getFullYear();
+  const mes = Math.max(1, Math.min(12, Number(req.query.mes) || agora.getMonth() + 1));
+  try {
+    res.json({ ano, mes, eventos: await calendario.mes(config.obter(), ano, mes) });
+  } catch (e) {
+    res.status(502).json({ ano, mes, eventos: [], erro: e.message });
+  }
+});
+
+// ---------- Spotify (ligar a conta) ----------
+app.get('/api/admin/spotify', (_req, res) => res.json({ ligado: spotify.ligado(), conta: spotify.conta() }));
+app.post('/api/admin/spotify/link', async (_req, res) => {
+  try { res.json({ url: await spotify.linkAutorizacao(config.obter()) }); }
+  catch (e) { res.status(400).json({ erro: e.message }); }
+});
+app.post('/api/admin/spotify/concluir', async (req, res) => {
+  try { const conta = await spotify.concluir(config.obter(), req.body?.colado); atualizar.musica(); res.json({ ok: true, conta }); }
+  catch (e) { res.status(400).json({ erro: e.message }); }
+});
+app.post('/api/admin/spotify/desligar', async (_req, res) => { await spotify.desligar(); atualizar.musica(); res.json({ ok: true }); });
+// Se o browser voltar diretamente ao dashboard (redirect para este servidor), conclui sozinho
+app.get('/callback', async (req, res) => {
+  try { await spotify.concluir(config.obter(), req.originalUrl.includes('code=') ? `http://x${req.originalUrl}` : ''); res.redirect('/admin/#musica'); }
+  catch (e) { res.status(400).send('Erro ao ligar o Spotify: ' + e.message); }
 });
 
 app.get('/api/admin/ligacoes', (_req, res) => res.json(ligacoes));
@@ -231,6 +272,12 @@ app.get('/api/admin/procurar-local', async (req, res) => {
     res.status(502).json({ erro: e.message });
   }
 });
+
+// Bibliotecas do globo (servidas localmente, sem depender de CDNs)
+const NM = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'node_modules');
+app.use('/lib/d3', express.static(path.join(NM, 'd3', 'dist'), { maxAge: '7d' }));
+app.use('/lib/topojson', express.static(path.join(NM, 'topojson-client', 'dist'), { maxAge: '7d' }));
+app.use('/lib/mundo', express.static(path.join(NM, 'world-atlas'), { maxAge: '7d' }));
 
 app.use(express.static(PUBLICO, { extensions: ['html'] }));
 

@@ -12,10 +12,13 @@
     "node": ">=20"
   },
   "dependencies": {
+    "d3": "^7.9.2",
     "express": "^4.21.2",
     "mqtt": "^5.18.0",
     "node-ical": "^0.27.7",
     "sonos": "^1.14.4",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2",
     "ws": "^8.23.3"
   },
   "license": "MIT"

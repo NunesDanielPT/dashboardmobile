@@ -31,6 +31,10 @@ export const PADRAO = {
   descanso: { ativo: false, minutos: 1 },
   // Coluna Sonos / IKEA Symfonisk
   sonos: { ativo: false, nome: 'Música', ip: '' },
+  // De onde vem a música do widget: 'auto' (Spotify se estiver ligado, senão a Sonos), 'spotify' ou 'sonos'
+  musica: { fonte: 'auto' },
+  // App do Spotify (developer.spotify.com). O redirect tem de ser igual ao registado na app.
+  spotify: { client_id: '', redirect_uri: 'http://127.0.0.1:8090/callback' },
   // De quanto em quanto tempo cada fonte é atualizada
   historico: { dias: 7 },       // quantos dias de histórico guardar
   intervalos: { servidor_s: 2, stacks_s: 15, gaming_s: 2, sala_s: 30, tempo_min: 15, agenda_min: 10, envio_s: 2, sonos_s: 2 },
@@ -131,7 +135,7 @@ export function publica() {
     aparencia: c.aparencia,
     layout: c.layout,
     sala: { humidade_seca: c.sala.humidade_seca, humidade_alta: c.sala.humidade_alta },
-    tempo: { local: c.tempo.local },
+    tempo: { local: c.tempo.local, lat: c.tempo.lat, lon: c.tempo.lon },
     servidor: { nome: c.servidor.nome },
     gaming: { nome: c.gaming.nome, ativo: c.gaming.ativo, pode_ligar: !!c.gaming.mac },
     descanso: c.descanso,

@@ -37,6 +37,43 @@
   </div>
 </div>
 
+<!-- Pop-up do relógio: globo com dia e noite -->
+<div id="popRelogio" class="pop" role="dialog" aria-label="Globo com o dia e a noite">
+  <div class="caixa caixaGlobo">
+    <div class="globoZona">
+      <canvas id="globo" aria-label="Globo terrestre com a zona de noite"></canvas>
+      <div class="gAviso" id="gAviso" hidden>Não foi possível carregar o mapa</div>
+    </div>
+    <div class="globoInfo">
+      <div class="cabecalho"><div class="segmento" id="gModo"><button data-modo="globo" class="ativo">Globo</button><button data-modo="mapa">Mapa</button></div><button class="fechar" data-fechar>Fechar</button></div>
+      <div class="gHora" id="gHora"></div>
+      <div class="subPop" id="gData"></div>
+      <div class="gLinha" id="gDiaNoite"></div>
+      <div class="gLinha" id="gSol"></div>
+      <ul class="gCidades" id="gCidades"></ul>
+      <button class="fecharSec" id="gCentrar">Voltar a centrar em casa</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pop-up da agenda: o mês inteiro -->
+<div id="popMes" class="pop" role="dialog" aria-label="Calendário do mês">
+  <div class="caixa caixaMes">
+    <div class="mCab">
+      <button class="seta" id="mAntes" aria-label="Mês anterior">‹</button>
+      <h2 id="mTitulo">Mês</h2>
+      <button class="seta" id="mDepois" aria-label="Mês seguinte">›</button>
+      <button class="fecharSec" id="mHoje">Hoje</button>
+      <span class="subPop" id="mAviso"></span>
+      <button class="fechar" data-fechar>Fechar</button>
+    </div>
+    <div class="mCorpo">
+      <div class="mGrelha" id="mGrelha"></div>
+      <div class="mDiaPainel"><h3 id="mDiaTitulo"></h3><ul id="mDiaLista"></ul></div>
+    </div>
+  </div>
+</div>
+
 <!-- Pop-up de câmara em ecrã inteiro -->
 <div id="popCamara" class="pop" role="dialog" aria-label="Câmara">
   <div class="caixa camGrande">
@@ -50,6 +87,8 @@
 <script src="/js/temas.js"></script>
 <script src="/js/grelha.js"></script>
 <script src="/js/widgets.js"></script>
+<script src="/js/globo.js"></script>
+<script src="/js/mes.js"></script>
 <script src="/js/app.js"></script>
 </body>
 </html>

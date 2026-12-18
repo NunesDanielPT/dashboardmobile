@@ -23,7 +23,7 @@ export async function recolher(config) {
     latitude: lat, longitude: lon, timezone: 'auto', forecast_days: 7,
     current: 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m',
     hourly: 'temperature_2m,weather_code,precipitation_probability',
-    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum'
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset'
   });
   const r = await fetch(url, { signal: AbortSignal.timeout(10000) });
   if (!r.ok) throw new Error(`Open-Meteo respondeu ${r.status}`);
@@ -50,7 +50,9 @@ export async function recolher(config) {
     max: Math.round(d.daily.temperature_2m_max[i]),
     min: Math.round(d.daily.temperature_2m_min[i]),
     p: d.daily.precipitation_probability_max[i] ?? 0,
-    mm: d.daily.precipitation_sum[i] ?? 0
+    mm: d.daily.precipitation_sum[i] ?? 0,
+    nascer: d.daily.sunrise?.[i]?.slice(11, 16) || null,
+    por: d.daily.sunset?.[i]?.slice(11, 16) || null
   }));
 
   return {
