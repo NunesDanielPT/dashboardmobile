@@ -27,7 +27,7 @@
     cx.globalCompositeOperation = 'source-over';
 
     if (A.fundo === 'solido') {
-      cx.fillStyle = '#07081a'; cx.fillRect(0, 0, W, H);
+      cx.fillStyle = '#0a0a10'; cx.fillRect(0, 0, W, H);
     } else if (A.fundo === 'gradiente') {
       const h = (t * 8) % 360, gr = cx.createLinearGradient(0, 0, W, H);
       gr.addColorStop(0, `hsl(${h},70%,18%)`); gr.addColorStop(1, `hsl(${(h + 70) % 360},70%,10%)`);

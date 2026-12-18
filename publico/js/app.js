@@ -1,64 +1,112 @@
-// Liga ao servidor por WebSocket, monta as páginas e atualiza os widgets.
+// Liga ao servidor por WebSocket, monta as páginas do mosaico e atualiza os widgets.
+// Com ?editor=1 corre dentro do editor do admin: recebe a configuração por mensagem,
+// deixa arrastar e redimensionar os blocos e avisa o admin das alterações.
 (() => {
   const $ = (id) => document.getElementById(id);
   const { esc } = window.UTIL;
+  const EDITOR = new URLSearchParams(location.search).has('editor');
+  if (EDITOR) document.documentElement.classList.add('editor');
+
   let CONFIG = null;
   let ESTADO = {};
   let montados = []; // [{ el, def, w }]
+  let paginaEditor = 0;
+  let selecionado = -1;
+
+  const L = () => CONFIG.layout || { colunas: 4, linhas: 2 };
 
   // ---------- aparência ----------
   function aplicarAparencia() {
     const A = CONFIG.aparencia;
     Object.assign(window.APARENCIA, A);
     const r = document.documentElement.style;
-    r.setProperty('--ac', A.cor);
-    r.setProperty('--desfoque', A.desfoque + 'px');
+    r.setProperty('--espaco', (A.espaco ?? 8) + 'px');
+    r.setProperty('--cantos', (A.cantos ?? 16) + 'px');
+    r.setProperty('--cols', L().colunas);
+    r.setProperty('--linhas', L().linhas);
   }
 
   // Proteção contra marcas no ecrã OLED: mexe tudo uns píxeis a cada minuto
   setInterval(() => {
-    const on = CONFIG?.aparencia?.protecao;
+    const on = CONFIG?.aparencia?.protecao && !EDITOR;
     $('deslocar').style.transform = on ? `translate(${Math.round(Math.random() * 6 - 3)}px,${Math.round(Math.random() * 6 - 3)}px)` : '';
   }, 60000);
 
   // ---------- páginas ----------
   const pag = $('paginas');
   const atual = () => Math.round(pag.scrollLeft / pag.clientWidth) || 0;
-  const irPara = (i) => {
-    const n = pag.children.length;
-    i = Math.max(0, Math.min(n - 1, i));
-    pag.scrollTo({ left: i * pag.clientWidth, behavior: 'smooth' });
+  const irPara = (i, suave = true) => {
+    i = Math.max(0, Math.min(pag.children.length - 1, i));
+    pag.scrollTo({ left: i * pag.clientWidth, behavior: suave ? 'smooth' : 'instant' });
   };
 
+  function bloco(w, i, pi) {
+    const def = window.WIDGETS[w.tipo];
+    if (!def) return null;
+    const el = document.createElement('div');
+    const clicavel = def.clicavel && (!def.classe || !def.classe(w, CONFIG).includes('semCam'));
+    el.className = `w ${def.classe ? def.classe(w, CONFIG) : ''} ${clicavel && !EDITOR ? 'clicavel' : ''}`;
+    el.style.setProperty('--cor', w.cor || def.cor);
+    el.style.setProperty('--ww', w.w);
+    el.style.setProperty('--wh', w.h);
+    el.style.gridColumn = `${w.x + 1} / span ${w.w}`;
+    el.style.gridRow = `${w.y + 1} / span ${w.h}`;
+    el.innerHTML = def.html(w, CONFIG);
+    el.dataset.i = i;
+    el.dataset.p = pi;
+    if (clicavel && !EDITOR) {
+      el.setAttribute('role', 'button');
+      el.tabIndex = 0;
+      el.addEventListener('click', () => abrir(def.clicavel, w));
+    }
+    if (EDITOR) {
+      if (i === selecionado) el.classList.add('selecionado');
+      const pega = document.createElement('div');
+      pega.className = 'pega';
+      pega.title = 'Arrasta para mudar o tamanho';
+      el.appendChild(pega);
+    }
+    return el;
+  }
+
   function montar() {
-    const voltarA = atual();
+    const voltarA = EDITOR ? paginaEditor : atual();
     montados = [];
     pag.innerHTML = '';
-    CONFIG.paginas.forEach((p) => {
+    const { colunas, linhas } = L();
+    CONFIG.paginas.forEach((p, pi) => {
+      window.GRELHA.normalizar(p, colunas);
       const sec = document.createElement('section');
       sec.className = 'pagina';
       sec.dataset.nome = p.nome;
       const grelha = document.createElement('div');
       grelha.className = 'grelha';
-      for (const w of p.widgets) {
-        const def = window.WIDGETS[w.tipo];
-        if (!def) continue;
-        const el = document.createElement('div');
-        el.className = `w t${w.tamanho || '1x1'} ${def.classe ? def.classe(w, CONFIG) : ''} ${def.clicavel && !def.classe ? 'clicavel' : ''}`;
-        el.innerHTML = def.html(w, CONFIG);
-        if (def.clicavel && el.classList.contains('clicavel')) {
-          el.setAttribute('role', 'button');
-          el.tabIndex = 0;
-          el.addEventListener('click', () => abrir(def.clicavel, w));
-        }
+      p.widgets.forEach((w, i) => {
+        const el = bloco(w, i, pi);
+        if (!el) return;
         grelha.appendChild(el);
-        montados.push({ el, def, w });
+        montados.push({ el, def: window.WIDGETS[w.tipo], w });
+      });
+      if (EDITOR) {
+        for (const c of window.GRELHA.vazias(p.widgets, colunas, linhas)) {
+          const v = document.createElement('button');
+          v.className = 'vazia';
+          v.textContent = '+';
+          v.title = 'Adicionar widget aqui';
+          v.style.gridColumn = `${c.x + 1}`;
+          v.style.gridRow = `${c.y + 1}`;
+          v.addEventListener('click', () => parent.postMessage({ tipo: 'vazia', x: c.x, y: c.y }, location.origin));
+          grelha.appendChild(v);
+        }
       }
       sec.appendChild(grelha);
       pag.appendChild(sec);
     });
     $('pontos').innerHTML = CONFIG.paginas.map((p, i) => `<button data-i="${i}" aria-label="${esc(p.nome)}"><i></i></button>`).join('');
-    requestAnimationFrame(() => { pag.scrollLeft = Math.min(voltarA, CONFIG.paginas.length - 1) * pag.clientWidth; marcarPonto(); });
+    requestAnimationFrame(() => {
+      pag.scrollLeft = Math.min(voltarA, CONFIG.paginas.length - 1) * pag.clientWidth;
+      marcarPonto();
+    });
     atualizar();
   }
 
@@ -72,6 +120,7 @@
     if (b) irPara(+b.dataset.i);
   });
   addEventListener('keydown', (e) => {
+    if (EDITOR) return;
     if (e.key === 'ArrowRight') irPara(atual() + 1);
     if (e.key === 'ArrowLeft') irPara(atual() - 1);
     if (e.key === 'Escape') fecharTudo();
@@ -83,7 +132,7 @@
       try { m.def.atualizar(m.el, ESTADO, CONFIG, m.w); } catch (e) { console.warn(m.w.tipo, e); }
       // Título personalizado (definido no admin)
       if (m.w.titulo) {
-        const t = m.el.querySelector('h3, .etiqueta');
+        const t = m.el.querySelector('.rot, .etiqueta');
         if (t && t.textContent !== m.w.titulo) t.textContent = m.w.titulo;
       }
     }
@@ -98,7 +147,7 @@
       $('ptLocal').textContent = T.local;
       const a = T.atual;
       $('ptAgora').textContent = `Agora ${a.t}° · ${a.descricao} · sensação ${a.sensacao}° · vento ${a.vento} km/h · humidade ${a.humidade}%`;
-      $('ptHoras').innerHTML = T.horas.map((h) => `<div><span class="sub">${h.hora}h</span>${iconeTempo(h.k)}<b>${h.t}°</b><span class="p">${h.p}%</span></div>`).join('');
+      $('ptHoras').innerHTML = T.horas.map((h) => `<div><span>${h.hora}h</span>${iconeTempo(h.k)}<b>${h.t}°</b><span class="p">${h.p}%</span></div>`).join('');
       $('ptDias').innerHTML = T.dias.map((d, i) => {
         const data = new Date(d.data + 'T12:00:00');
         const nome = i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : data.toLocaleDateString('pt-PT', { weekday: 'short', day: 'numeric' });
@@ -123,20 +172,99 @@
     if (e.target === p || e.target.closest('[data-fechar]')) fecharTudo();
   }));
 
+  // ---------- editor: arrastar e redimensionar ----------
+  if (EDITOR) {
+    let acao = null; // { modo: 'mover'|'tamanho', el, i, w, inicio, ... }
+
+    const celula = (grelha, x, y) => {
+      const r = grelha.getBoundingClientRect();
+      const gap = parseFloat(getComputedStyle(grelha).columnGap) || 0;
+      const { colunas, linhas } = L();
+      const cw = (r.width - gap * (colunas - 1)) / colunas;
+      const ch = (r.height - gap * (linhas - 1)) / linhas;
+      return { cx: Math.floor((x - r.left) / (cw + gap)), cy: Math.floor((y - r.top) / (ch + gap)) };
+    };
+
+    pag.addEventListener('pointerdown', (e) => {
+      const el = e.target.closest('.w');
+      if (!el) return;
+      e.preventDefault();
+      const pi = +el.dataset.p, i = +el.dataset.i;
+      const w = CONFIG.paginas[pi].widgets[i];
+      const grelha = el.parentElement;
+      const c = celula(grelha, e.clientX, e.clientY);
+      acao = {
+        modo: e.target.closest('.pega') ? 'tamanho' : 'mover',
+        el, i, pi, grelha, x: w.x, y: w.y, w: w.w, h: w.h,
+        dx: c.cx - w.x, dy: c.cy - w.y, mexeu: false
+      };
+      el.setPointerCapture(e.pointerId);
+      el.classList.add('arrastar');
+    });
+
+    pag.addEventListener('pointermove', (e) => {
+      if (!acao) return;
+      const { colunas, linhas } = L();
+      const ws = CONFIG.paginas[acao.pi].widgets;
+      const c = celula(acao.grelha, e.clientX, e.clientY);
+      let { x, y, w, h } = acao;
+      if (acao.modo === 'mover') {
+        x = Math.max(0, Math.min(colunas - w, c.cx - acao.dx));
+        y = Math.max(0, Math.min(linhas - h, c.cy - acao.dy));
+      } else {
+        w = Math.max(1, Math.min(colunas - x, c.cx - x + 1));
+        h = Math.max(1, Math.min(linhas - y, c.cy - y + 1));
+      }
+      if ((x !== acao.x || y !== acao.y || w !== acao.w || h !== acao.h) && window.GRELHA.cabe(ws, acao.i, x, y, w, h, colunas)) {
+        Object.assign(acao, { x, y, w, h, mexeu: true });
+        acao.el.style.gridColumn = `${x + 1} / span ${w}`;
+        acao.el.style.gridRow = `${y + 1} / span ${h}`;
+      }
+    });
+
+    const largar = () => {
+      if (!acao) return;
+      acao.el.classList.remove('arrastar');
+      const { i, x, y, w, h, mexeu } = acao;
+      acao = null;
+      if (mexeu) parent.postMessage({ tipo: 'alterar', i, x, y, w, h }, location.origin);
+      else parent.postMessage({ tipo: 'selecionar', i }, location.origin);
+    };
+    pag.addEventListener('pointerup', largar);
+    pag.addEventListener('pointercancel', largar);
+
+    addEventListener('message', (e) => {
+      if (e.origin !== location.origin) return;
+      const m = e.data;
+      if (m?.tipo !== 'editor') return;
+      CONFIG = m.config;
+      paginaEditor = m.pagina ?? 0;
+      selecionado = m.selecionado ?? -1;
+      aplicarAparencia();
+      montar();
+      requestAnimationFrame(() => irPara(paginaEditor, false));
+    });
+    parent.postMessage({ tipo: 'pronto' }, location.origin);
+  }
+
   // ---------- ligação ao servidor ----------
   function ligar() {
     const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
     ws.onopen = () => { $('desligado').hidden = true; };
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data);
-      if (m.tipo === 'config') { CONFIG = m.config; aplicarAparencia(); montar(); }
+      // No editor a configuração vem do admin (com as alterações ainda por guardar)
+      if (m.tipo === 'config' && !EDITOR) { CONFIG = m.config; aplicarAparencia(); montar(); }
       if (m.tipo === 'estado') { ESTADO = m.estado; atualizar(); }
     };
-    ws.onclose = () => { $('desligado').hidden = false; setTimeout(ligar, 3000); };
+    ws.onclose = () => { if (!EDITOR) $('desligado').hidden = false; setTimeout(ligar, 3000); };
   }
   ligar();
 
-  // Ecrã inteiro: o browser só deixa depois de um toque, por isso pede-se no primeiro toque
+  if (EDITOR) return;
+
+  // ---------- ecrã inteiro ----------
+  // O browser só deixa depois de um toque, por isso pede-se no primeiro toque
   const btnEcra = $('ecraInteiro');
   const podeEcra = !!document.documentElement.requestFullscreen;
   const emApp = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;

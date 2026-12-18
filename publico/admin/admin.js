@@ -1,22 +1,42 @@
-// Painel de admin: lê a configuração, deixa editar e guarda no servidor.
+// Painel de admin: menu lateral, editor visual do ecrã e formulários de configuração.
+// Nada é gravado até carregar em "Guardar".
 (() => {
   const $ = (id) => document.getElementById(id);
   const { esc } = window.UTIL;
   let C = null;
   let METRICAS = {};
-  const HORAS = [[1, '1 hora'], [6, '6 horas'], [12, '12 horas'], [24, '24 horas'], [48, '2 dias'], [168, '7 dias'], [720, '30 dias']];
+  let sujo = false;
 
-  const FUNDOS = [['aurora', 'Aurora'], ['estrelas', 'Estrelas'], ['ondas', 'Ondas'], ['gradiente', 'Gradiente'], ['solido', 'Sólido']];
-  const CORES = ['#7c9cff', '#3ddc97', '#ff7ab6', '#ffb347', '#5ee7ff', '#c39bff', '#ff6b6b', '#e8e8e8'];
-  const TAMANHOS = ['1x1', '2x1', '1x2', '2x2'];
+  const FUNDOS = [['solido', 'Preto'], ['estrelas', 'Estrelas'], ['aurora', 'Aurora'], ['ondas', 'Ondas'], ['gradiente', 'Gradiente']];
+  const HORAS = [[1, '1 hora'], [6, '6 horas'], [12, '12 horas'], [24, '24 horas'], [48, '2 dias'], [168, '7 dias'], [720, '30 dias']];
   const ROTULOS = { servidor: 'Servidor (/proc e /sys)', stacks: 'Stacks (Docker)', tempo: 'Tempo (Open-Meteo)', sala: 'Sensor da sala (ESP32)', gaming: 'PC de jogos', agenda: 'Calendário', cameras: 'Câmaras (go2rtc)' };
+  const TITULOS = {};
+  document.querySelectorAll('#menu a').forEach((a) => (TITULOS[a.hash.slice(1)] = a.firstChild.textContent.trim()));
+
+  function alterado() {
+    sujo = true;
+    $('porGuardar').hidden = false;
+  }
+  addEventListener('beforeunload', (e) => { if (sujo) e.preventDefault(); });
+
+  // ---------- navegação ----------
+  function mostrarSecao() {
+    const id = location.hash.slice(1) || 'ecra';
+    const sec = document.getElementById(id) ? id : 'ecra';
+    document.querySelectorAll('main>section').forEach((s) => s.classList.toggle('visivel', s.id === sec));
+    document.querySelectorAll('#menu a').forEach((a) => a.classList.toggle('ativo', a.hash === '#' + sec));
+    $('titulo').textContent = TITULOS[sec] || '';
+    if (sec === 'ecra') requestAnimationFrame(escalarPrevia);
+    scrollTo(0, 0);
+  }
+  addEventListener('hashchange', mostrarSecao);
 
   // ---------- campos simples ligados por id "secção.campo" ----------
   const obter = (caminho) => caminho.split('.').reduce((o, k) => o?.[k], C);
   const definir = (caminho, v) => {
     const ks = caminho.split('.');
     const ult = ks.pop();
-    ks.reduce((o, k) => o[k], C)[ult] = v;
+    ks.reduce((o, k) => (o[k] ??= {}), C)[ult] = v;
   };
   function ligarCampos() {
     document.querySelectorAll('input[id*="."]').forEach((el) => {
@@ -25,22 +45,227 @@
       el.oninput = () => {
         definir(el.id, el.type === 'checkbox' ? el.checked : el.type === 'number' || el.type === 'range' ? Number(el.value) : el.value);
         mostrarValores();
+        alterado();
+        if (el.id.startsWith('aparencia.') || el.id.startsWith('layout.') || el.id === 'geral.nome') { escalarPrevia(); enviarPrevia(); }
       };
     });
     mostrarValores();
   }
   function mostrarValores() {
     $('velOut').textContent = `${C.aparencia.velocidade}×`;
-    $('desOut').textContent = `${C.aparencia.desfoque} px`;
+    $('espOut').textContent = `${C.aparencia.espaco ?? 8} px`;
+    $('canOut').textContent = `${C.aparencia.cantos ?? 16} px`;
   }
 
   // ---------- aparência ----------
   function desenharAparencia() {
     $('fundos').innerHTML = FUNDOS.map(([k, n]) => `<button data-k="${k}" class="${C.aparencia.fundo === k ? 'ativo' : ''}">${n}</button>`).join('');
-    $('cores').innerHTML = CORES.map((c) => `<button class="cor ${C.aparencia.cor === c ? 'ativo' : ''}" data-c="${c}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('');
+    const opc = (max, sel) => Array.from({ length: max }, (_, i) => `<option ${i + 1 === sel ? 'selected' : ''}>${i + 1}</option>`).join('');
+    $('layoutCols').innerHTML = opc(8, C.layout.colunas);
+    $('layoutLinhas').innerHTML = opc(5, C.layout.linhas);
   }
-  $('fundos').onclick = (e) => { const k = e.target.closest('button')?.dataset.k; if (k) { C.aparencia.fundo = k; desenharAparencia(); } };
-  $('cores').onclick = (e) => { const c = e.target.closest('button')?.dataset.c; if (c) { C.aparencia.cor = c; document.documentElement.style.setProperty('--ac', c); desenharAparencia(); } };
+  $('fundos').onclick = (e) => { const k = e.target.closest('button')?.dataset.k; if (k) { C.aparencia.fundo = k; desenharAparencia(); alterado(); enviarPrevia(); } };
+  $('layoutCols').onchange = (e) => { C.layout.colunas = +e.target.value; normalizarTudo(); alterado(); enviarPrevia(); desenharPainel(); };
+  $('layoutLinhas').onchange = (e) => { C.layout.linhas = +e.target.value; alterado(); enviarPrevia(); };
+
+  // ---------- editor visual ----------
+  let pagina = 0;
+  let sel = -1;
+  let celulaLivre = null; // célula escolhida ao tocar num "+"
+  const previa = $('previa');
+  const W = () => C.paginas[pagina].widgets;
+
+  const idCamera = (nome) => String(nome || 'camara').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'camara';
+
+  function normalizarTudo() {
+    for (const p of C.paginas) window.GRELHA.normalizar(p, C.layout.colunas);
+  }
+
+  // A pré-visualização tem o tamanho real do ecrã do telemóvel e é encolhida para caber
+  function escalarPrevia() {
+    const caixa = $('telemovel');
+    const l = C?.layout.previa_l || 780, a = C?.layout.previa_a || 360;
+    const disponivel = caixa.clientWidth - 28;
+    if (disponivel <= 0) return;
+    const k = Math.min(1.6, disponivel / l);
+    previa.style.width = l + 'px';
+    previa.style.height = a + 'px';
+    previa.style.transform = `scale(${k})`;
+    caixa.style.height = a * k + 28 + 'px';
+  }
+  new ResizeObserver(escalarPrevia).observe($('telemovel'));
+
+  function enviarPrevia() {
+    if (!C || !previa.contentWindow) return;
+    const config = structuredClone(C);
+    config.cameras = { go2rtc_publico: C.cameras.go2rtc_publico, lista: C.cameras.lista.map((c) => ({ nome: c.nome, id: idCamera(c.nome) })) };
+    delete config.calendario;
+    previa.contentWindow.postMessage({ tipo: 'editor', config, pagina, selecionado: sel }, location.origin);
+  }
+
+  addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !C) return;
+    const m = e.data;
+    if (m.tipo === 'pronto') enviarPrevia();
+    if (m.tipo === 'selecionar') { sel = m.i; celulaLivre = null; desenharPainel(); enviarPrevia(); }
+    if (m.tipo === 'alterar') {
+      Object.assign(W()[m.i], { x: m.x, y: m.y, w: m.w, h: m.h });
+      sel = m.i; celulaLivre = null; alterado(); desenharPainel(); enviarPrevia();
+    }
+    if (m.tipo === 'vazia') { sel = -1; celulaLivre = { x: m.x, y: m.y }; desenharPainel(); enviarPrevia(); }
+  });
+
+  function desenharSeparadores() {
+    $('separadores').innerHTML = C.paginas.map((p, i) => `<button data-i="${i}" class="${i === pagina ? 'ativo' : ''}">${esc(p.nome || 'Sem nome')}</button>`).join('') +
+      '<button class="nova" data-nova>+ Página</button>';
+    $('nomePagina').value = C.paginas[pagina].nome;
+  }
+  $('separadores').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.hasAttribute('data-nova')) {
+      C.paginas.push({ nome: 'Nova página', widgets: [] });
+      pagina = C.paginas.length - 1;
+      alterado();
+    } else {
+      pagina = +b.dataset.i;
+    }
+    sel = -1; celulaLivre = null;
+    desenharSeparadores(); desenharPainel(); enviarPrevia();
+  };
+  $('nomePagina').oninput = (e) => { C.paginas[pagina].nome = e.target.value; alterado(); desenharSeparadores(); enviarPrevia(); };
+  const moverPagina = (d) => {
+    const j = pagina + d;
+    if (j < 0 || j >= C.paginas.length) return;
+    [C.paginas[pagina], C.paginas[j]] = [C.paginas[j], C.paginas[pagina]];
+    pagina = j; alterado(); desenharSeparadores(); enviarPrevia();
+  };
+  $('pagEsq').onclick = () => moverPagina(-1);
+  $('pagDir').onclick = () => moverPagina(1);
+  $('pagApagar').onclick = () => {
+    if (C.paginas.length <= 1) return aviso('Tem de haver pelo menos uma página', true);
+    if ($('pagApagar').dataset.confirmar !== '1') {
+      $('pagApagar').dataset.confirmar = '1';
+      $('pagApagar').textContent = 'Carrega outra vez para apagar';
+      setTimeout(() => { $('pagApagar').dataset.confirmar = ''; $('pagApagar').textContent = 'Apagar página'; }, 3000);
+      return;
+    }
+    C.paginas.splice(pagina, 1);
+    pagina = Math.max(0, pagina - 1); sel = -1;
+    $('pagApagar').dataset.confirmar = ''; $('pagApagar').textContent = 'Apagar página';
+    alterado(); desenharSeparadores(); desenharPainel(); enviarPrevia();
+  };
+
+  // Painel da direita: catálogo (nada selecionado) ou propriedades do bloco selecionado
+  function desenharPainel() {
+    const p = $('painel');
+    const w = W()[sel];
+    if (!w) {
+      p.innerHTML = `<div class="cab"><h2>Adicionar widget</h2></div>
+        <p class="sub">${celulaLivre ? 'Vai ser colocado no espaço que escolheste.' : 'Toca num “+” da pré-visualização para escolher o sítio, ou adiciona no primeiro espaço livre.'}</p>
+        <div class="catalogo">${Object.entries(window.WIDGETS).map(([k, d]) =>
+          `<button data-tipo="${k}" style="--c:${d.cor}">${esc(d.nome)}<small>${d.w}×${d.h}</small></button>`).join('')}</div>`;
+      return;
+    }
+    const def = window.WIDGETS[w.tipo];
+    const cor = w.cor || def.cor;
+    const { colunas, linhas } = C.layout;
+    let opcao = '';
+    if (def.opcao === 'camara') {
+      opcao = `<label>Câmara<select data-campo="opcao">${[0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
+        `<option value="${i}" ${i === (w.opcao ?? 0) ? 'selected' : ''}>${esc(C.cameras.lista[i]?.nome || `Câmara ${i + 1} (por configurar)`)}</option>`).join('')}</select></label>`;
+    }
+    if (def.opcao === 'metrica') {
+      opcao = `<label>O que mostrar<select data-campo="metrica">${Object.entries(METRICAS).map(([k, m]) =>
+        `<option value="${k}" ${k === w.opcao ? 'selected' : ''}>${esc(m.nome)}</option>`).join('')}</select></label>
+        <label>Período<select data-campo="horas">${HORAS.map(([h, n]) => `<option value="${h}" ${h === (w.horas || 24) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
+    }
+    p.innerHTML = `<div class="cab"><h2>${esc(def.nome)}</h2><button class="mini" data-acao="fechar" aria-label="Fechar">✕</button></div>
+      <label>Tipo<select data-campo="tipo">${Object.entries(window.WIDGETS).map(([k, d]) => `<option value="${k}" ${k === w.tipo ? 'selected' : ''}>${esc(d.nome)}</option>`).join('')}</select></label>
+      <label>Título (vazio = automático)<input data-campo="titulo" value="${esc(w.titulo || '')}" placeholder="Automático"></label>
+      ${opcao}
+      <div><span class="rot">Cor</span><div class="cores">${window.CORES_MOSAICO.map((c) =>
+        `<button data-cor="${c}" class="${c === cor ? 'ativo' : ''}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('')}
+        <button class="padrao" data-cor="">Cor padrão</button><input type="color" data-campo="corLivre" value="${cor}" aria-label="Outra cor" style="grid-column:span 4;width:100%"></div></div>
+      <div><span class="rot">Tamanho (colunas × linhas)</span><div class="tamanho">
+        <select data-campo="w" aria-label="Largura">${Array.from({ length: colunas }, (_, i) => `<option ${i + 1 === w.w ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>
+        <select data-campo="h" aria-label="Altura">${Array.from({ length: linhas }, (_, i) => `<option ${i + 1 === w.h ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></div></div>
+      <div class="acoesW"><button class="mini" data-acao="duplicar">Duplicar</button><button class="mini perigo" data-acao="remover">Remover</button></div>`;
+  }
+
+  function adicionar(tipo) {
+    const def = window.WIDGETS[tipo];
+    const ws = W();
+    const { colunas, linhas } = C.layout;
+    let pos = null, w = def.w, h = def.h;
+    if (celulaLivre) {
+      // tenta o tamanho padrão no sítio escolhido, depois tamanhos mais pequenos
+      for (const [a, b] of [[w, h], [w, 1], [1, h], [1, 1]]) {
+        if (window.GRELHA.cabe(ws, -1, celulaLivre.x, celulaLivre.y, a, b, colunas) && celulaLivre.y + b <= linhas) { pos = celulaLivre; w = a; h = b; break; }
+      }
+    }
+    if (!pos) {
+      for (const [a, b] of [[w, h], [w, 1], [1, 1]]) {
+        const l = window.GRELHA.primeiroLivre(ws, a, b, colunas);
+        if (l.y + b <= linhas) { pos = l; w = a; h = b; break; }
+      }
+    }
+    if (!pos) return aviso('Esta página está cheia: remove ou encolhe um bloco, ou cria outra página', true);
+    const novo = { tipo, x: pos.x, y: pos.y, w, h };
+    if (def.opcao === 'camara') novo.opcao = 0;
+    if (def.opcao === 'metrica') { novo.opcao = 'sala_t'; novo.horas = 24; }
+    ws.push(novo);
+    sel = ws.length - 1; celulaLivre = null;
+    alterado(); desenharPainel(); enviarPrevia();
+  }
+
+  $('painel').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.tipo) return adicionar(b.dataset.tipo);
+    const w = W()[sel];
+    if (b.dataset.cor !== undefined && w) {
+      if (b.dataset.cor) w.cor = b.dataset.cor; else delete w.cor;
+      alterado(); desenharPainel(); enviarPrevia();
+    }
+    if (b.dataset.acao === 'fechar') { sel = -1; desenharPainel(); enviarPrevia(); }
+    if (b.dataset.acao === 'remover') { W().splice(sel, 1); sel = -1; alterado(); desenharPainel(); enviarPrevia(); }
+    if (b.dataset.acao === 'duplicar' && w) {
+      const l = window.GRELHA.primeiroLivre(W(), w.w, w.h, C.layout.colunas);
+      if (l.y + w.h > C.layout.linhas) return aviso('Não há espaço nesta página para duplicar', true);
+      W().push({ ...structuredClone(w), ...l });
+      sel = W().length - 1; alterado(); desenharPainel(); enviarPrevia();
+    }
+  });
+  $('painel').addEventListener('change', (e) => {
+    const el = e.target, w = W()[sel];
+    if (!w || !el.dataset.campo) return;
+    const c = el.dataset.campo;
+    if (c === 'tipo') {
+      const def = window.WIDGETS[el.value];
+      w.tipo = el.value;
+      delete w.opcao; delete w.horas;
+      if (def.opcao === 'camara') w.opcao = 0;
+      if (def.opcao === 'metrica') { w.opcao = 'sala_t'; w.horas = 24; }
+    }
+    if (c === 'opcao') w.opcao = Number(el.value);
+    if (c === 'metrica') w.opcao = el.value;
+    if (c === 'horas') w.horas = Number(el.value);
+    if (c === 'corLivre') w.cor = el.value;
+    if (c === 'w' || c === 'h') {
+      const nw = c === 'w' ? +el.value : w.w, nh = c === 'h' ? +el.value : w.h;
+      if (window.GRELHA.cabe(W(), sel, w.x, w.y, nw, nh, C.layout.colunas)) { w.w = nw; w.h = nh; }
+      else aviso('Não cabe: há outro bloco no caminho. Arrasta-o primeiro.', true);
+    }
+    alterado(); desenharPainel(); enviarPrevia();
+  });
+  $('painel').addEventListener('input', (e) => {
+    const w = W()[sel];
+    if (!w || e.target.dataset.campo !== 'titulo') return;
+    if (e.target.value.trim()) w.titulo = e.target.value; else delete w.titulo;
+    alterado(); enviarPrevia();
+  });
 
   // ---------- sensor da sala: modo ----------
   function desenharModoSala() {
@@ -49,104 +274,37 @@
       .map(([k, n]) => `<button data-k="${k}" class="${m === k ? 'ativo' : ''}">${n}</button>`).join('');
     document.querySelectorAll('[data-modo]').forEach((g) => (g.hidden = g.dataset.modo !== m));
   }
-  $('modoSala').onclick = (e) => { const k = e.target.closest('button')?.dataset.k; if (k) { C.sala.modo = k; desenharModoSala(); } };
-
-  // ---------- páginas e widgets ----------
-  const opcoesTipo = (sel) => Object.entries(window.WIDGETS).map(([k, w]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${esc(w.nome)}</option>`).join('');
-  const opcoesTam = (sel) => TAMANHOS.map((t) => `<option ${t === sel ? 'selected' : ''}>${t}</option>`).join('');
-  const opcoesCam = (sel) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<option value="${i}" ${i === (sel ?? 0) ? 'selected' : ''}>${esc(C.cameras.lista[i]?.nome || `Câmara ${i + 1} (por configurar)`)}</option>`).join('');
-
-  function desenharPaginas() {
-    $('listaPaginas').innerHTML = C.paginas.map((p, pi) => `
-      <div class="pagina" data-p="${pi}">
-        <div class="linha">
-          <input value="${esc(p.nome)}" data-acao="nomePag" aria-label="Nome da página">
-          <button class="mini" data-acao="pagCima" aria-label="Mover página para a esquerda">←</button>
-          <button class="mini" data-acao="pagBaixo" aria-label="Mover página para a direita">→</button>
-          <button class="mini apagar" data-acao="pagApagar" aria-label="Apagar página">✕</button>
-        </div>
-        ${p.widgets.map((w, wi) => `
-          <div class="widget" data-w="${wi}">
-            <select data-acao="tipo" aria-label="Widget">${opcoesTipo(w.tipo)}</select>
-            <select class="tam" data-acao="tam" aria-label="Tamanho">${opcoesTam(w.tamanho)}</select>
-            <input class="titulo" data-acao="titulo" value="${esc(w.titulo || '')}" placeholder="Título (opcional)" aria-label="Título do widget">
-            ${window.WIDGETS[w.tipo]?.opcao === 'camara' ? `<select data-acao="opcao" aria-label="Qual câmara">${opcoesCam(w.opcao)}</select>` : ''}
-            ${window.WIDGETS[w.tipo]?.opcao === 'metrica' ? `<select data-acao="opcao" data-tipo="texto" aria-label="Métrica">${Object.entries(METRICAS).map(([k, m]) => `<option value="${k}" ${k === w.opcao ? 'selected' : ''}>${esc(m.nome)}</option>`).join('')}</select>
-              <select data-acao="horas" class="tam" aria-label="Período">${HORAS.map(([h, n]) => `<option value="${h}" ${h === (w.horas || 24) ? 'selected' : ''}>${n}</option>`).join('')}</select>` : ''}
-            <button class="mini" data-acao="wCima" aria-label="Subir">↑</button>
-            <button class="mini" data-acao="wBaixo" aria-label="Descer">↓</button>
-            <button class="mini apagar" data-acao="wApagar" aria-label="Remover widget">✕</button>
-          </div>`).join('')}
-        <div><button class="botao sec" data-acao="wNovo">+ Widget</button></div>
-      </div>`).join('');
-  }
-  const trocar = (a, i, j) => { if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; };
-  $('listaPaginas').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-acao]');
-    if (!b) return;
-    const pi = +b.closest('[data-p]').dataset.p;
-    const wi = +b.closest('[data-w]')?.dataset.w;
-    const P = C.paginas, W = P[pi].widgets;
-    switch (b.dataset.acao) {
-      case 'pagCima': trocar(P, pi, pi - 1); break;
-      case 'pagBaixo': trocar(P, pi, pi + 1); break;
-      case 'pagApagar': if (P.length > 1) P.splice(pi, 1); break;
-      case 'wCima': trocar(W, wi, wi - 1); break;
-      case 'wBaixo': trocar(W, wi, wi + 1); break;
-      case 'wApagar': W.splice(wi, 1); break;
-      case 'wNovo': W.push({ tipo: 'relogio', tamanho: '1x1' }); break;
-    }
-    desenharPaginas();
-  });
-  $('listaPaginas').addEventListener('input', (e) => {
-    const el = e.target;
-    const pi = +el.closest('[data-p]').dataset.p;
-    const w = C.paginas[pi].widgets[+el.closest('[data-w]')?.dataset.w];
-    if (el.dataset.acao === 'nomePag') C.paginas[pi].nome = el.value;
-    if (el.dataset.acao === 'tipo') {
-      w.tipo = el.value;
-      const op = window.WIDGETS[w.tipo].opcao;
-      delete w.opcao; delete w.horas;
-      if (op === 'camara') w.opcao = 0;
-      if (op === 'metrica') { w.opcao = 'sala_t'; w.horas = 24; }
-      desenharPaginas();
-    }
-    if (el.dataset.acao === 'horas') w.horas = Number(el.value);
-    if (el.dataset.acao === 'tam') w.tamanho = el.value;
-    if (el.dataset.acao === 'opcao') w.opcao = el.dataset.tipo === 'texto' ? el.value : Number(el.value);
-    if (el.dataset.acao === 'titulo') { if (el.value.trim()) w.titulo = el.value; else delete w.titulo; }
-  });
-  $('novaPagina').onclick = () => { C.paginas.push({ nome: 'Nova página', widgets: [{ tipo: 'relogio', tamanho: '2x2' }] }); desenharPaginas(); };
+  $('modoSala').onclick = (e) => { const k = e.target.closest('button')?.dataset.k; if (k) { C.sala.modo = k; desenharModoSala(); alterado(); } };
 
   // ---------- listas (discos, calendários, câmaras) ----------
   function lista(contentor, arr, campos, aoMudar) {
     const desenhar = () => {
       $(contentor).innerHTML = arr.map((item, i) => `<div class="item" data-i="${i}">${campos.map(([k, ph, tipo]) =>
         `<input data-k="${k}" type="${tipo || 'text'}" placeholder="${esc(ph)}" value="${esc(item[k] ?? '')}" aria-label="${esc(ph)}">`).join('')}
-        <button class="mini apagar" aria-label="Remover">✕</button></div>`).join('');
+        <button class="mini perigo apagar" aria-label="Remover">✕</button></div>`).join('');
     };
     $(contentor).oninput = (e) => {
       const i = +e.target.closest('[data-i]').dataset.i;
       arr[i][e.target.dataset.k] = e.target.value;
-      aoMudar?.();
+      alterado(); aoMudar?.();
     };
     $(contentor).onclick = (e) => {
       if (!e.target.closest('.apagar')) return;
       arr.splice(+e.target.closest('[data-i]').dataset.i, 1);
-      desenhar(); aoMudar?.();
+      desenhar(); alterado(); aoMudar?.();
     };
     desenhar();
     return desenhar;
   }
-  let redesenhar = {};
+  const redesenhar = {};
   function desenharListas() {
     redesenhar.discos = lista('discos', C.servidor.discos, [['nome', 'Nome (ex.: Dados)'], ['caminho', 'Caminho (ex.: /mnt/dados)']]);
     redesenhar.cal = lista('calendarios', C.calendario.calendarios, [['nome', 'Nome (ex.: Pessoal)'], ['url', 'Endereço iCal secreto (https://…/basic.ics)', 'password']]);
-    redesenhar.cam = lista('listaCameras', C.cameras.lista, [['nome', 'Nome (ex.: Entrada)'], ['rtsp', 'rtsp://utilizador:password@IP:554/…', 'password']], desenharPaginas);
+    redesenhar.cam = lista('listaCameras', C.cameras.lista, [['nome', 'Nome (ex.: Entrada)'], ['rtsp', 'rtsp://utilizador:password@IP:554/…', 'password']], () => { desenharPainel(); enviarPrevia(); });
   }
-  $('novoDisco').onclick = () => { C.servidor.discos.push({ nome: '', caminho: '' }); redesenhar.discos(); };
-  $('novoCal').onclick = () => { C.calendario.calendarios.push({ nome: '', url: '' }); redesenhar.cal(); };
-  $('novaCam').onclick = () => { C.cameras.lista.push({ nome: '', rtsp: '' }); redesenhar.cam(); desenharPaginas(); };
+  $('novoDisco').onclick = () => { C.servidor.discos.push({ nome: '', caminho: '' }); redesenhar.discos(); alterado(); };
+  $('novoCal').onclick = () => { C.calendario.calendarios.push({ nome: '', url: '' }); redesenhar.cal(); alterado(); };
+  $('novaCam').onclick = () => { C.cameras.lista.push({ nome: '', rtsp: '' }); redesenhar.cam(); alterado(); };
 
   // ---------- tempo: procurar localidade ----------
   async function procurar() {
@@ -163,6 +321,7 @@
         C.tempo = { local: l.nome, lat: l.lat, lon: l.lon };
         $('localAtual').textContent = l.nome;
         $('resultados').innerHTML = '<span class="sub">Escolhido. Carrega em Guardar.</span>';
+        alterado();
       };
     } catch {
       $('resultados').innerHTML = '<span class="sub">Erro ao procurar. O servidor tem internet?</span>';
@@ -175,10 +334,13 @@
   async function verLigacoes() {
     try {
       const L = await (await fetch('/api/admin/ligacoes')).json();
+      let mal = 0;
       $('ligacoes').innerHTML = Object.entries(ROTULOS).map(([k, n]) => {
         const l = L[k];
+        if (!l?.ok) mal++;
         return `<div class="lig"><span class="ponto ${l?.ok ? '' : 'mal'}"></span><div><b>${n}</b><span class="msg">${esc(l?.mensagem || 'Ainda sem dados')}</span></div></div>`;
       }).join('');
+      $('estadoGeral').classList.toggle('mal', mal > 0);
     } catch { /* tenta outra vez */ }
   }
   setInterval(verLigacoes, 5000);
@@ -187,30 +349,42 @@
   function aviso(txt, erro) {
     $('aviso').textContent = txt;
     $('aviso').className = 'ver' + (erro ? ' erro' : '');
-    setTimeout(() => ($('aviso').className = ''), 2500);
+    clearTimeout(aviso.t);
+    aviso.t = setTimeout(() => ($('aviso').className = ''), 3000);
   }
-  $('guardar').onclick = async () => {
+  async function guardar() {
     try {
       const r = await fetch('/api/admin/config', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(C) });
       if (!r.ok) throw new Error((await r.json()).erro);
+      sujo = false;
+      $('porGuardar').hidden = true;
       aviso('Guardado. O telemóvel já atualizou.');
       setTimeout(verLigacoes, 1500);
     } catch (e) {
       aviso('Não foi possível guardar: ' + e.message, true);
     }
-  };
+  }
+  $('guardar').onclick = guardar;
+  addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); guardar(); }
+  });
 
   // ---------- arranque ----------
   (async () => {
     C = await (await fetch('/api/admin/config')).json();
     METRICAS = await (await fetch('/api/historico/metricas')).json().catch(() => ({}));
-    document.documentElement.style.setProperty('--ac', C.aparencia.cor);
+    C.layout ||= { colunas: 4, linhas: 2, previa_l: 780, previa_a: 360 };
+    normalizarTudo();
     ligarCampos();
     desenharAparencia();
     desenharModoSala();
-    desenharPaginas();
+    desenharSeparadores();
+    desenharPainel();
     desenharListas();
     $('localAtual').textContent = C.tempo.local;
+    mostrarSecao();
+    escalarPrevia();
+    enviarPrevia();
     verLigacoes();
   })();
 })();

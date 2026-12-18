@@ -4,54 +4,74 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dashboard · Admin</title>
+<link rel="icon" href="/icone.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
-<header>
-  <div>
-    <h1>Painel de admin</h1>
-    <p class="sub">Tudo o que mudares aqui aparece no telemóvel assim que carregares em Guardar.</p>
-  </div>
-  <div class="acoes">
-    <a class="botao sec" href="/" target="_blank" rel="noopener">Abrir dashboard</a>
+<aside class="lado">
+  <div class="marca"><img src="/icone.svg" alt=""><span>Dashboard</span></div>
+  <nav id="menu">
+    <a href="#ecra">Ecrã</a>
+    <a href="#aparencia">Aparência</a>
+    <a href="#tempo">Tempo</a>
+    <a href="#sala">Sensor da sala</a>
+    <a href="#servidor">Servidor</a>
+    <a href="#gaming">PC de jogos</a>
+    <a href="#calendario">Calendário</a>
+    <a href="#cameras">Câmaras</a>
+    <a href="#intervalos">Intervalos e histórico</a>
+    <a href="#estado">Estado das ligações <span class="ponto" id="estadoGeral"></span></a>
+  </nav>
+  <a class="abrir" href="/" target="_blank" rel="noopener">Abrir o dashboard ↗</a>
+</aside>
+
+<div class="conteudo">
+  <header class="barra">
+    <h1 id="titulo">Ecrã</h1>
+    <span class="porGuardar" id="porGuardar" hidden>Alterações por guardar</span>
     <button class="botao" id="guardar">Guardar</button>
-  </div>
-</header>
-<nav class="menu">
-  <a href="#estado">Estado</a><a href="#paginas">Páginas e widgets</a><a href="#aparencia">Aparência</a><a href="#tempo">Tempo</a>
-  <a href="#sala">Sensor da sala</a><a href="#intervalos">Intervalos e histórico</a><a href="#servidor">Servidor</a><a href="#gaming">PC de jogos</a><a href="#calendario">Calendário</a><a href="#cameras">Câmaras</a>
-</nav>
+  </header>
 
-<main>
-  <section id="estado">
-    <h2>Estado das ligações</h2>
-    <p class="sub">Atualiza sozinho a cada 5 segundos. Se algo estiver a vermelho, a mensagem diz o que falta.</p>
-    <div id="ligacoes" class="ligacoes"></div>
-  </section>
-
-  <section id="paginas">
-    <h2>Páginas e widgets</h2>
-    <p class="sub">Cada página é um ecrã do telemóvel (passas de uma para a outra com swipe). O tamanho é em colunas × linhas.</p>
-    <div id="listaPaginas"></div>
-    <button class="botao sec" id="novaPagina">+ Nova página</button>
+  <main>
+  <section id="ecra">
+    <div class="separadores" id="separadores"></div>
+    <div class="editorZona">
+      <div class="colPrevia">
+        <div class="telemovel" id="telemovel"><iframe id="previa" title="Pré-visualização do telemóvel" src="/?editor=1"></iframe></div>
+        <p class="dica">Arrasta um bloco para o mudar de sítio, puxa o canto inferior direito para mudar o tamanho e toca num bloco para o editar. Os “+” são espaços livres.</p>
+        <div class="paginaAcoes">
+          <label>Nome da página<input id="nomePagina"></label>
+          <div class="botoes">
+            <button class="mini" id="pagEsq" aria-label="Mover página para a esquerda">←</button>
+            <button class="mini" id="pagDir" aria-label="Mover página para a direita">→</button>
+            <button class="mini perigo" id="pagApagar">Apagar página</button>
+          </div>
+        </div>
+      </div>
+      <aside class="painel" id="painel"></aside>
+    </div>
   </section>
 
   <section id="aparencia">
-    <h2>Aparência</h2>
     <div class="campos">
       <label>O teu nome (para a saudação)<input id="geral.nome"></label>
-      <div><span class="rot">Fundo</span><div class="opcoes" id="fundos"></div></div>
-      <div><span class="rot">Cor de destaque</span><div class="opcoes" id="cores"></div></div>
-      <label>Velocidade da animação <output id="velOut"></output><input type="range" id="aparencia.velocidade" min="0" max="2" step="0.1"></label>
-      <label>Desfoque dos widgets <output id="desOut"></output><input type="range" id="aparencia.desfoque" min="0" max="30" step="1"></label>
+      <div><span class="rot">Grelha de cada página (colunas × linhas)</span>
+        <div class="linha"><select id="layoutCols" aria-label="Colunas"></select><span>×</span><select id="layoutLinhas" aria-label="Linhas"></select></div>
+      </div>
+      <label>Espaço entre blocos <output id="espOut"></output><input type="range" id="aparencia.espaco" min="0" max="20" step="1"></label>
+      <label>Cantos arredondados <output id="canOut"></output><input type="range" id="aparencia.cantos" min="0" max="32" step="1"></label>
+      <div><span class="rot">Fundo (aparece entre os blocos)</span><div class="opcoes" id="fundos"></div></div>
+      <label>Velocidade da animação do fundo <output id="velOut"></output><input type="range" id="aparencia.velocidade" min="0" max="2" step="0.1"></label>
       <label class="check"><input type="checkbox" id="aparencia.protecao"> Proteção do ecrã OLED (mexe tudo uns píxeis a cada minuto)</label>
+      <div><span class="rot">Tamanho da pré-visualização (o ecrã do telemóvel em píxeis do browser)</span>
+        <div class="linha"><input id="layout.previa_l" type="number" min="300" aria-label="Largura"><span>×</span><input id="layout.previa_a" type="number" min="200" aria-label="Altura"></div>
+      </div>
     </div>
   </section>
 
   <section id="tempo">
-    <h2>Tempo</h2>
     <p class="sub">Previsão do Open-Meteo. Escolhe a localidade:</p>
     <div class="campos">
       <div class="linha"><input id="procLocal" placeholder="Ex.: Lisboa, Setúbal, Évora…"><button class="botao sec" id="procurar">Procurar</button></div>
@@ -61,7 +81,6 @@
   </section>
 
   <section id="sala">
-    <h2>Sensor da sala (ESP32)</h2>
     <p class="sub">Vê o guia em <code>docs/sensor-esp32.md</code>. O modo HTTP é o mais simples: o servidor vai buscar as leituras ao IP do ESP32.</p>
     <div class="campos">
       <div><span class="rot">Modo</span><div class="opcoes" id="modoSala"></div></div>
@@ -79,27 +98,7 @@
     </div>
   </section>
 
-  <section id="intervalos">
-    <h2>Intervalos de atualização</h2>
-    <p class="sub">De quanto em quanto tempo cada coisa é atualizada. Valores mais baixos dão mais “tempo real” mas gastam mais.</p>
-    <div class="campos duas">
-      <label>Servidor (segundos)<input id="intervalos.servidor_s" type="number" min="1"></label>
-      <label>Stacks do Portainer (segundos)<input id="intervalos.stacks_s" type="number" min="1"></label>
-      <label>PC de jogos (segundos)<input id="intervalos.gaming_s" type="number" min="1"></label>
-      <label>Sensor da sala, modo HTTP (segundos)<input id="intervalos.sala_s" type="number" min="1"></label>
-      <label>Tempo (minutos)<input id="intervalos.tempo_min" type="number" min="1"></label>
-      <label>Calendário (minutos)<input id="intervalos.agenda_min" type="number" min="1"></label>
-      <label>Envio para o telemóvel (segundos)<input id="intervalos.envio_s" type="number" min="1"></label>
-    </div>
-    <h2 style="margin-top:20px">Histórico</h2>
-    <p class="sub">O dashboard guarda uma média por minuto de cada valor (sala, servidor, PC, rede, temperatura exterior) no volume de dados. Não se perde ao atualizar ou reiniciar.</p>
-    <div class="campos duas">
-      <label>Dias de histórico a guardar (1 a 90)<input id="historico.dias" type="number" min="1" max="90"></label>
-    </div>
-  </section>
-
   <section id="servidor">
-    <h2>Servidor</h2>
     <div class="campos">
       <label>Nome que aparece no widget<input id="servidor.nome"></label>
       <label class="check"><input type="checkbox" id="servidor.mostrar_sem_stack"> Mostrar containers soltos (que não pertencem a nenhuma stack)</label>
@@ -110,7 +109,6 @@
   </section>
 
   <section id="gaming">
-    <h2>PC de jogos</h2>
     <p class="sub">Precisa do LibreHardwareMonitor a correr no PC com o servidor web ligado. Vê <code>docs/pc-gaming.md</code>.</p>
     <div class="campos">
       <label class="check"><input type="checkbox" id="gaming.ativo"> Ativo</label>
@@ -121,14 +119,12 @@
   </section>
 
   <section id="calendario">
-    <h2>Calendário</h2>
     <p class="sub">Cola o “endereço secreto em formato iCal” de cada calendário. Vê <code>docs/calendario.md</code>.</p>
     <div id="calendarios"></div>
     <button class="botao sec" id="novoCal">+ Calendário</button>
   </section>
 
   <section id="cameras">
-    <h2>Câmaras</h2>
     <p class="sub">O go2rtc converte o RTSP das câmaras para o telemóvel. Vê <code>docs/cameras.md</code>.</p>
     <div class="campos">
       <label>Endereço do go2rtc visto pelo telemóvel<input id="cameras.go2rtc_publico" placeholder="http://192.168.0.50:1984"></label>
@@ -137,11 +133,36 @@
     <div id="listaCameras"></div>
     <button class="botao sec" id="novaCam">+ Câmara</button>
   </section>
-</main>
+
+  <section id="intervalos">
+    <p class="sub">De quanto em quanto tempo cada coisa é atualizada. Valores mais baixos dão mais “tempo real” mas gastam mais.</p>
+    <div class="campos duas">
+      <label>Servidor (segundos)<input id="intervalos.servidor_s" type="number" min="1"></label>
+      <label>Stacks do Portainer (segundos)<input id="intervalos.stacks_s" type="number" min="1"></label>
+      <label>PC de jogos (segundos)<input id="intervalos.gaming_s" type="number" min="1"></label>
+      <label>Sensor da sala, modo HTTP (segundos)<input id="intervalos.sala_s" type="number" min="1"></label>
+      <label>Tempo (minutos)<input id="intervalos.tempo_min" type="number" min="1"></label>
+      <label>Calendário (minutos)<input id="intervalos.agenda_min" type="number" min="1"></label>
+      <label>Envio para o telemóvel (segundos)<input id="intervalos.envio_s" type="number" min="1"></label>
+    </div>
+    <h3>Histórico</h3>
+    <p class="sub">O dashboard guarda uma média por minuto de cada valor (sala, servidor, PC, rede, temperatura exterior) no volume de dados. Não se perde ao atualizar ou reiniciar.</p>
+    <div class="campos duas">
+      <label>Dias de histórico a guardar (1 a 90)<input id="historico.dias" type="number" min="1" max="90"></label>
+    </div>
+  </section>
+
+  <section id="estado">
+    <p class="sub">Atualiza sozinho a cada 5 segundos. Se algo estiver a vermelho, a mensagem diz o que falta.</p>
+    <div id="ligacoes" class="ligacoes"></div>
+  </section>
+  </main>
+</div>
 
 <div id="aviso" role="status"></div>
 
 <script src="/js/icones.js"></script>
+<script src="/js/grelha.js"></script>
 <script src="/js/widgets.js"></script>
 <script src="/admin/admin.js"></script>
 </body>

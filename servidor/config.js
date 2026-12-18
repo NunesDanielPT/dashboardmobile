@@ -8,7 +8,7 @@ const FICHEIRO = path.join(DIR, 'config.json');
 
 export const PADRAO = {
   geral: { nome: 'Daniel' },
-  aparencia: { fundo: 'aurora', cor: '#7c9cff', velocidade: 1, desfoque: 14, protecao: true },
+  aparencia: { fundo: 'solido', cor: '#7c9cff', velocidade: 1, espaco: 8, cantos: 16, protecao: true },
   tempo: { local: 'Lisboa', lat: 38.7167, lon: -9.1333 },
   sala: {
     modo: 'http',                 // 'http' (o servidor pergunta ao ESP32) ou 'mqtt' (o ESP32 envia)
@@ -32,36 +32,41 @@ export const PADRAO = {
     go2rtc_publico: '',                     // como o telemóvel chega ao go2rtc (ex.: http://192.168.1.50:1984)
     lista: []                               // [{ nome, rtsp }]
   },
+  // Grelha do mosaico: colunas × linhas de cada página
+  layout: { colunas: 4, linhas: 2, previa_l: 780, previa_a: 360 },
+  // Cada widget: tipo, posição (x, y) e tamanho (w, h) em células; cor e título opcionais
   paginas: [
     { nome: 'Casa', widgets: [
-      { tipo: 'relogio', tamanho: '2x2' },
-      { tipo: 'tempo', tamanho: '1x1' },
-      { tipo: 'sala', tamanho: '1x1' },
-      { tipo: 'proximos', tamanho: '2x1' }
+      { tipo: 'relogio', x: 0, y: 0, w: 2, h: 2 },
+      { tipo: 'tempo', x: 2, y: 0, w: 1, h: 1 },
+      { tipo: 'sala', x: 3, y: 0, w: 1, h: 1 },
+      { tipo: 'proximos', x: 2, y: 1, w: 2, h: 1 }
     ] },
     { nome: 'Servidor', widgets: [
-      { tipo: 'servidor', tamanho: '2x1' },
-      { tipo: 'rede', tamanho: '1x1' },
-      { tipo: 'discos', tamanho: '1x1' },
-      { tipo: 'stacks', tamanho: '2x1' },
-      { tipo: 'servidor_info', tamanho: '1x1' }
+      { tipo: 'servidor', x: 0, y: 0, w: 2, h: 1 },
+      { tipo: 'rede', x: 2, y: 0, w: 1, h: 1 },
+      { tipo: 'discos', x: 3, y: 0, w: 1, h: 1 },
+      { tipo: 'stacks', x: 0, y: 1, w: 2, h: 1 },
+      { tipo: 'servidor_info', x: 2, y: 1, w: 1, h: 1 },
+      { tipo: 'historico', x: 3, y: 1, w: 1, h: 1, opcao: 'srv_cpu', horas: 24 }
     ] },
     { nome: 'Gaming', widgets: [
-      { tipo: 'pc_aneis', tamanho: '2x1' },
-      { tipo: 'pc_carga', tamanho: '1x1' },
-      { tipo: 'pc_temperaturas', tamanho: '1x1' },
-      { tipo: 'pc_vram', tamanho: '1x1' },
-      { tipo: 'pc_consumo', tamanho: '1x1' }
+      { tipo: 'pc_aneis', x: 0, y: 0, w: 2, h: 1 },
+      { tipo: 'pc_carga', x: 2, y: 0, w: 1, h: 1 },
+      { tipo: 'pc_temperaturas', x: 3, y: 0, w: 1, h: 1 },
+      { tipo: 'pc_vram', x: 0, y: 1, w: 1, h: 1 },
+      { tipo: 'pc_consumo', x: 1, y: 1, w: 1, h: 1 },
+      { tipo: 'historico', x: 2, y: 1, w: 2, h: 1, opcao: 'gpu_temp', horas: 6 }
     ] },
     { nome: 'Câmaras', widgets: [
-      { tipo: 'camara', tamanho: '2x1', opcao: 0 },
-      { tipo: 'camara', tamanho: '2x1', opcao: 1 },
-      { tipo: 'camara', tamanho: '2x1', opcao: 2 },
-      { tipo: 'camara', tamanho: '2x1', opcao: 3 }
+      { tipo: 'camara', x: 0, y: 0, w: 2, h: 1, opcao: 0 },
+      { tipo: 'camara', x: 2, y: 0, w: 2, h: 1, opcao: 1 },
+      { tipo: 'camara', x: 0, y: 1, w: 2, h: 1, opcao: 2 },
+      { tipo: 'camara', x: 2, y: 1, w: 2, h: 1, opcao: 3 }
     ] },
     { nome: 'Agenda', widgets: [
-      { tipo: 'agenda_hoje', tamanho: '2x2' },
-      { tipo: 'agenda_amanha', tamanho: '2x2' }
+      { tipo: 'agenda_hoje', x: 0, y: 0, w: 2, h: 2 },
+      { tipo: 'agenda_amanha', x: 2, y: 0, w: 2, h: 2 }
     ] }
   ]
 };
@@ -109,6 +114,7 @@ export function publica() {
   return {
     geral: c.geral,
     aparencia: c.aparencia,
+    layout: c.layout,
     sala: { humidade_seca: c.sala.humidade_seca, humidade_alta: c.sala.humidade_alta },
     tempo: { local: c.tempo.local },
     servidor: { nome: c.servidor.nome },
