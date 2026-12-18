@@ -170,6 +170,26 @@
   // ---------- encaixar o conteúdo ----------
   // Aplica o tamanho escolhido para cada parte e, se não couber no bloco,
   // encolhe todas as partes na mesma proporção até caber (nada desaparece).
+  // Browsers antigos (Chrome/WebView antes da versão 128, comum em Huawei) devolvem as medidas
+  // de um elemento com zoom já divididas pelo zoom. Aqui deteta-se isso e corrige-se.
+  let zoomLegado = null;
+  function eZoomLegado() {
+    if (zoomLegado === null) {
+      const d = document.createElement('div');
+      d.style.cssText = 'zoom:2;width:10px;height:10px;position:absolute;left:0;top:0;visibility:hidden';
+      document.body.appendChild(d);
+      zoomLegado = d.getBoundingClientRect().width < 15;
+      d.remove();
+    }
+    return zoomLegado;
+  }
+  function medir(x, ate) {
+    const q = x.getBoundingClientRect();
+    if (!eZoomLegado()) return q;
+    let z = 1;
+    for (let a = x; a && a !== ate.parentElement; a = a.parentElement) z *= parseFloat(a.style.zoom) || 1;
+    return z === 1 ? q : { top: q.top * z, bottom: q.bottom * z, left: q.left * z, right: q.right * z, width: q.width * z, height: q.height * z };
+  }
   function transborda(el, partes) {
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
@@ -181,7 +201,7 @@
         if (!x.offsetParent) continue;
         const s = getComputedStyle(x);
         if (s.position === 'absolute') continue;
-        const xr = x.getBoundingClientRect();
+        const xr = medir(x, el);
         if (xr.right > direita || (xr.bottom > baixo && !x.closest('.agendaLista, .chips'))) return true;
         if (s.textOverflow !== 'ellipsis' && x.scrollWidth > x.clientWidth + 2) return true;
         // texto cortado em altura (ex.: título limitado a 3 linhas)
@@ -191,7 +211,7 @@
     for (const c of el.children) {
       const s = getComputedStyle(c);
       if (s.position === 'absolute' || s.display === 'none') continue;
-      const cr = c.getBoundingClientRect();
+      const cr = medir(c, el);
       if (cr.bottom > baixo || cr.right > direita) return true;
       if (s.overflow === 'visible' && (c.scrollHeight > c.clientHeight + 2 || (s.textOverflow !== 'ellipsis' && c.scrollWidth > c.clientWidth + 2))) return true;
     }
@@ -223,7 +243,7 @@
       if (!icone || !topo) return;
       const lado = m.el.classList.contains('h-dir') ? 'paddingLeft' : 'paddingRight';
       topo.style.paddingLeft = topo.style.paddingRight = '';
-      topo.style[lado] = Math.round(icone.getBoundingClientRect().width * 0.85) + 'px';
+      topo.style[lado] = Math.round(medir(icone, m.el).width * 0.85) + 'px';
     };
     const aplicarOriginal = aplicar;
     const aplicarTudo = () => { aplicarOriginal(); reservar(); };
@@ -386,7 +406,7 @@
   let ligacao = null;
   let versao = null;
   function enviarEcra(ws = ligacao) {
-    if (ws?.readyState === 1) ws.send(JSON.stringify({ tipo: 'ecra', largura: innerWidth, altura: innerHeight, densidade: devicePixelRatio || 1, app: !!window.DashApp, versao }));
+    if (ws?.readyState === 1) ws.send(JSON.stringify({ tipo: 'ecra', largura: innerWidth, altura: innerHeight, densidade: devicePixelRatio || 1, app: !!window.DashApp, versao, navegador: navigator.userAgent }));
   }
   let tEcra = 0;
   addEventListener('resize', () => { clearTimeout(tEcra); tEcra = setTimeout(() => enviarEcra(), 1500); });

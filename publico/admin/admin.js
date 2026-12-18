@@ -185,11 +185,12 @@
 
   // Tamanho do ecrã que o telemóvel enviou ao servidor
   let ecra = null;
+  const chromeVersao = (e) => (e?.navegador || '').match(/Chrome\/(\d+)/)?.[1] || '';
   async function verEcra() {
     try { ecra = await (await fetch('/api/admin/ecra')).json(); } catch { ecra = null; }
     const auto = C?.layout.previa_auto !== false;
     $('ecraDetetado').innerHTML = ecra
-      ? `Telemóvel detetado: <b>${ecra.largura} × ${ecra.altura}</b> píxeis do browser${ecra.densidade > 1 ? ` (ecrã real ≈ ${Math.round(ecra.largura * ecra.densidade)} × ${Math.round(ecra.altura * ecra.densidade)}, densidade ${String(Math.round(ecra.densidade * 100) / 100).replace('.', ',')})` : ''}${ecra.app ? ' · app Android' : ''} · ${ecra.ip || ''}${ecra.atual === false ? '<br><span style="color:#fbbf24">O telemóvel está com uma versão antiga do dashboard: recarrega a página no telemóvel (ou fecha e abre a app).</span>' : ''}`
+      ? `Telemóvel detetado: <b>${ecra.largura} × ${ecra.altura}</b> píxeis do browser${ecra.densidade > 1 ? ` (ecrã real ≈ ${Math.round(ecra.largura * ecra.densidade)} × ${Math.round(ecra.altura * ecra.densidade)}, densidade ${String(Math.round(ecra.densidade * 100) / 100).replace('.', ',')})` : ''}${ecra.app ? ' · app Android' : ''}${chromeVersao(ecra) ? ` · Chrome/WebView ${chromeVersao(ecra)}` : ''} · ${ecra.ip || ''}${ecra.atual === false ? '<br><span style="color:#fbbf24">O telemóvel está com uma versão antiga do dashboard: recarrega a página no telemóvel (ou fecha e abre a app).</span>' : ''}`
       : 'Ainda não detetado: abre o dashboard no telemóvel e volta aqui.';
     $('previaManual').hidden = auto;
     $('avisoVersao').hidden = !(ecra && ecra.atual === false);

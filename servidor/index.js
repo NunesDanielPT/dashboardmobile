@@ -342,6 +342,7 @@ wss.on('connection', (ws, req) => {
           altura: Math.round(Math.min(m.largura, m.altura)),
           densidade: Number(m.densidade) || 1,
           versao: String(m.versao || ''),
+          navegador: String(m.navegador || '').slice(0, 300),
           app: !!m.app, ip: req.socket.remoteAddress?.replace('::ffff:', ''), quando: Date.now()
         };
       }
