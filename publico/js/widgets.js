@@ -90,7 +90,7 @@
     tempo: {
       partes: [['Localidade', '.rot'], ['Ícone', '.icone'], ['Temperatura', '.valor'], ['Descrição', '.sec'], ['Previsão', '.previsao']],
       nome: 'Tempo (toca para a previsão)', cor: '#0284c7', w: 1, h: 1, clicavel: 'tempo',
-      html: () => `<div class="topo"><span class="rot" data-c="local">Tempo</span><span class="icone" data-c="ic"></span></div>
+      html: () => `<span class="icone" data-c="ic"></span><div class="topo"><span class="rot" data-c="local">Tempo</span></div>
         <div class="fundo"><div class="valor" data-c="t">—</div><div class="sec" data-c="txt">A carregar…</div></div>
         <div class="previsao" data-c="prev"></div>`,
       atualizar(el, E) {

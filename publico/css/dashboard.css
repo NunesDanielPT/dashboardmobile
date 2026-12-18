@@ -65,7 +65,14 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 
 /* tempo */
 .topo{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.icone svg{width:clamp(30px,min(34cqh,26cqw),110px);height:auto;margin:-4% -4% 0 0}
+/* o ícone do tempo flutua no canto do bloco: crescer não empurra o resto */
+.w>.icone{position:absolute;top:clamp(4px,4cqmin,16px);right:clamp(6px,5cqmin,18px);pointer-events:none}
+.w.h-dir>.icone{right:auto;left:clamp(6px,5cqmin,18px)}
+.w>.icone ~ .topo{padding-right:clamp(30px,min(34cqh,26cqw),110px)}
+.w.h-dir>.icone ~ .topo{padding-right:0;padding-left:clamp(30px,min(34cqh,26cqw),110px)}
+/* o nome da localidade passa para a linha seguinte em vez de ser cortado */
+.w>.icone ~ .topo .rot{white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.1}
+.icone svg{display:block;width:clamp(30px,min(34cqh,26cqw),110px);height:auto}
 .previsao{display:none}
 @container (min-width:330px) and (min-height:200px){
   .previsao{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:2cqh}
@@ -306,6 +313,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 
 /* ---------- modo editor (dentro do admin) ---------- */
 .editor #paginas{overflow:hidden;scroll-snap-type:none}
+.editor .pagina[hidden]{display:none}
 .editor .w{cursor:grab;touch-action:none}
 .editor .w.arrastar{cursor:grabbing;opacity:.85;z-index:3}
 .editor .w.selecionado{outline:3px solid #fff;outline-offset:2px;z-index:2}

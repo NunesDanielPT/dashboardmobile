@@ -116,6 +116,8 @@
         }
       }
       sec.appendChild(grelha);
+      // no editor só se mostra a página escolhida (assim nunca fica meia página desalinhada)
+      if (EDITOR && pi !== paginaEditor) sec.hidden = true;
       pag.appendChild(sec);
     });
     $('pontos').innerHTML = CONFIG.paginas.map((p, i) => `<button data-i="${i}" aria-label="${esc(p.nome)}"><i></i></button>`).join('');
@@ -194,15 +196,35 @@
     const assinatura = `${m.el.textContent.length}|${m.el.clientWidth}x${m.el.clientHeight}|${JSON.stringify(tam)}`;
     if (m.assinatura === assinatura) return;
     m.assinatura = assinatura;
-    const aplicar = (f) => partes.forEach(([, sel], i) => {
-      const v = Math.round((tam[i] || 1) * f * 1000) / 1000;
-      m.el.querySelectorAll(sel).forEach((x) => { x.style.zoom = v === 1 ? '' : String(v); });
+    // Primeiro encolhem as partes que não foram aumentadas; só depois, se preciso, todas
+    let fOutras = 1, f = 1;
+    const aplicar = () => partes.forEach(([, sel], i) => {
+      const base = tam[i] || 1;
+      const v = Math.round(base * (base <= 1 ? fOutras : 1) * f * 1000) / 1000;
+      m.el.querySelectorAll(sel).forEach((x) => {
+        x.style.zoom = v === 1 ? '' : String(v);
+        // um elemento que ocupa a largura toda não pode ficar mais largo do que o bloco ao ser aumentado
+        x.style.maxWidth = v > 1 && !getComputedStyle(x).display.startsWith('inline') ? `calc(100% / ${v})` : '';
+      });
     });
-    let f = 1;
-    aplicar(f);
-    for (let k = 0; k < 16 && transborda(m.el, partes); k++) { f *= 0.9; aplicar(f); }
+    // reserva o espaço do ícone flutuante (tempo) com o tamanho que ele tem agora
+    const icone = m.el.querySelector(':scope > .icone');
+    const topo = m.el.querySelector(':scope > .topo');
+    const reservar = () => {
+      if (!icone || !topo) return;
+      const lado = m.el.classList.contains('h-dir') ? 'paddingLeft' : 'paddingRight';
+      topo.style.paddingLeft = topo.style.paddingRight = '';
+      topo.style[lado] = Math.round(icone.getBoundingClientRect().width * 0.85) + 'px';
+    };
+    const aplicarOriginal = aplicar;
+    const aplicarTudo = () => { aplicarOriginal(); reservar(); };
+    aplicarTudo();
+    const aumentou = Object.values(tam).some((v) => v > 1);
+    // as partes onde não se mexeu encolhem no máximo até ~60%, para continuarem legíveis
+    for (let k = 0; aumentou && k < 4 && transborda(m.el, partes); k++) { fOutras *= 0.88; aplicarTudo(); }
+    for (let k = 0; k < 16 && transborda(m.el, partes); k++) { f *= 0.9; aplicarTudo(); }
   }
-  addEventListener('resize', () => { for (const m of montados) m.assinatura = ''; });
+  addEventListener('resize', () => { for (const m of montados) m.assinatura = ''; if (EDITOR) pag.scrollLeft = 0; });
 
   // ---------- pop-ups ----------
   function abrir(qual, w) {
@@ -345,7 +367,7 @@
       selecionado = m.selecionado ?? -1;
       aplicarAparencia();
       montar();
-      requestAnimationFrame(() => irPara(paginaEditor, false));
+      pag.scrollLeft = 0;
     });
     parent.postMessage({ tipo: 'pronto' }, location.origin);
   }
