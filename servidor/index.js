@@ -6,6 +6,8 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
 import { WebSocketServer } from 'ws';
 
 import * as config from './config.js';
@@ -23,6 +25,22 @@ import * as spotify from './fontes/spotify.js';
 
 const PORTA = Number(process.env.PORTA || 3000);
 const PUBLICO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'publico');
+
+// Versão dos ficheiros do dashboard: muda sempre que o código muda (o telemóvel recarrega sozinho)
+function calcularVersao(dir) {
+  const h = crypto.createHash('sha1');
+  const andar = (d) => {
+    for (const n of fs.readdirSync(d).sort()) {
+      const p = path.join(d, n);
+      const st = fs.statSync(p);
+      if (st.isDirectory()) andar(p); else h.update(n + st.size + fs.readFileSync(p).length + fs.readFileSync(p, 'utf8').slice(0, 2000));
+    }
+  };
+  andar(dir);
+  return h.digest('hex').slice(0, 10);
+}
+const VERSAO = calcularVersao(PUBLICO);
+console.log(`[dashboard] versão ${VERSAO}`);
 
 await config.carregar();
 await historico.carregar();
@@ -277,7 +295,7 @@ app.get('/callback', async (req, res) => {
   catch (e) { res.status(400).send('Erro ao ligar o Spotify: ' + e.message); }
 });
 
-app.get('/api/admin/ecra', (_req, res) => res.json(ultimoEcra));
+app.get('/api/admin/ecra', (_req, res) => res.json(ultimoEcra ? { ...ultimoEcra, atual: ultimoEcra.versao === VERSAO, versaoServidor: VERSAO } : null));
 
 app.get('/api/admin/ligacoes', (_req, res) => res.json(ligacoes));
 
@@ -295,7 +313,11 @@ app.use('/lib/d3', express.static(path.join(NM, 'd3', 'dist'), { maxAge: '7d' })
 app.use('/lib/topojson', express.static(path.join(NM, 'topojson-client', 'dist'), { maxAge: '7d' }));
 app.use('/lib/mundo', express.static(path.join(NM, 'world-atlas'), { maxAge: '7d' }));
 
-app.use(express.static(PUBLICO, { extensions: ['html'] }));
+// Sem cache "às cegas": o browser confirma sempre se o ficheiro mudou (rápido, com ETag)
+app.use(express.static(PUBLICO, {
+  extensions: ['html'],
+  setHeaders: (res) => res.set('Cache-Control', 'no-cache')
+}));
 
 const servidor = http.createServer(app);
 
@@ -319,11 +341,13 @@ wss.on('connection', (ws, req) => {
           largura: Math.round(Math.max(m.largura, m.altura)), // guardado sempre deitado
           altura: Math.round(Math.min(m.largura, m.altura)),
           densidade: Number(m.densidade) || 1,
+          versao: String(m.versao || ''),
           app: !!m.app, ip: req.socket.remoteAddress?.replace('::ffff:', ''), quando: Date.now()
         };
       }
     } catch { /* mensagem inválida */ }
   });
+  enviar(ws, { tipo: 'versao', versao: VERSAO });
   enviar(ws, { tipo: 'config', config: config.publica() });
   enviar(ws, { tipo: 'estado', estado });
 });

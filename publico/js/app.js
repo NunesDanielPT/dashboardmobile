@@ -375,8 +375,9 @@
   // ---------- ligação ao servidor ----------
   // Diz ao servidor o tamanho do ecrã, para a pré-visualização do admin ficar igual ao telemóvel
   let ligacao = null;
+  let versao = null;
   function enviarEcra(ws = ligacao) {
-    if (ws?.readyState === 1) ws.send(JSON.stringify({ tipo: 'ecra', largura: innerWidth, altura: innerHeight, densidade: devicePixelRatio || 1, app: !!window.DashApp }));
+    if (ws?.readyState === 1) ws.send(JSON.stringify({ tipo: 'ecra', largura: innerWidth, altura: innerHeight, densidade: devicePixelRatio || 1, app: !!window.DashApp, versao }));
   }
   let tEcra = 0;
   addEventListener('resize', () => { clearTimeout(tEcra); tEcra = setTimeout(() => enviarEcra(), 1500); });
@@ -391,6 +392,12 @@
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data);
       // No editor a configuração vem do admin (com as alterações ainda por guardar)
+      // Depois de uma atualização do servidor, recarrega para usar os ficheiros novos
+      if (m.tipo === 'versao') {
+        if (versao && versao !== m.versao) { location.reload(); return; }
+        versao = m.versao;
+        if (!EDITOR) enviarEcra(ws);
+      }
       if (m.tipo === 'config' && !EDITOR) { CONFIG = m.config; aplicarAparencia(); montar(); }
       if (m.tipo === 'estado') { ESTADO = m.estado; atualizar(); verDescanso(); }
     };

@@ -71,7 +71,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .w>.icone ~ .topo{padding-right:clamp(30px,min(34cqh,26cqw),110px)}
 .w.h-dir>.icone ~ .topo{padding-right:0;padding-left:clamp(30px,min(34cqh,26cqw),110px)}
 /* o nome da localidade passa para a linha seguinte em vez de ser cortado */
-.w>.icone ~ .topo .rot{white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.1}
+.w>.icone ~ .topo .rot{white-space:normal;overflow:visible;overflow-wrap:normal;word-break:keep-all;line-height:1.1}
 .icone svg{display:block;width:clamp(30px,min(34cqh,26cqw),110px);height:auto}
 .previsao{display:none}
 @container (min-width:330px) and (min-height:200px){
