@@ -18,7 +18,8 @@ export const PADRAO = {
   },
   servidor: {
     nome: 'ubuntusv2026',
-    interface: '',                // vazio = soma todas as placas de rede físicas; ou ex.: 'enp3s0'
+    interface: '',
+    mostrar_sem_stack: false,     // mostrar containers soltos (sem stack) na lista                // vazio = soma todas as placas de rede físicas; ou ex.: 'enp3s0'
     discos: [{ nome: 'Sistema', caminho: '/' }]
   },
   gaming: { ativo: false, nome: 'PC de jogos', ip: '', porta: 8085 },

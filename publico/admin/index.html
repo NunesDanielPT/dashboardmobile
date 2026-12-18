@@ -97,6 +97,7 @@
     <h2>Servidor</h2>
     <div class="campos">
       <label>Nome que aparece no widget<input id="servidor.nome"></label>
+      <label class="check"><input type="checkbox" id="servidor.mostrar_sem_stack"> Mostrar containers soltos (que não pertencem a nenhuma stack)</label>
       <label>Placa de rede a medir (vazio = todas; ex.: <code>enp3s0</code>, vê com <code>ip -br a</code>)<input id="servidor.interface" placeholder="todas"></label>
       <div><span class="rot">Discos a mostrar (caminho no servidor, ex.: <code>/</code> ou <code>/mnt/dados</code>)</span><div id="discos"></div>
       <button class="botao sec" id="novoDisco">+ Disco</button></div>

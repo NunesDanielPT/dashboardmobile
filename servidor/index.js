@@ -57,7 +57,8 @@ const atualizar = {
     marcar('servidor', true, 'A ler /proc e /sys do anfitrião');
   }),
   stacks: agendar('stacks', () => I().stacks_s * 1000, async () => {
-    estado.stacks = await docker.recolher();
+    const todas = await docker.recolher();
+    estado.stacks = config.obter().servidor.mostrar_sem_stack ? todas : todas.filter((s) => s.nome !== '(sem stack)');
     marcar('stacks', true, `${estado.stacks.length} stacks encontradas`);
   }),
   tempo: agendar('tempo', () => I().tempo_min * 60000, async () => {

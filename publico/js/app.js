@@ -136,6 +136,24 @@
   }
   ligar();
 
+  // Ecrã inteiro: o browser só deixa depois de um toque, por isso pede-se no primeiro toque
+  const btnEcra = $('ecraInteiro');
+  const podeEcra = !!document.documentElement.requestFullscreen;
+  const emApp = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+  const atualizarBotao = () => { btnEcra.hidden = !podeEcra || emApp || !!document.fullscreenElement; };
+  async function pedirEcra() {
+    if (!podeEcra || document.fullscreenElement) return;
+    try {
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      await screen.orientation?.lock?.('landscape').catch(() => {});
+    } catch { /* o browser recusou */ }
+  }
+  btnEcra.addEventListener('click', (e) => { e.stopPropagation(); pedirEcra(); });
+  addEventListener('pointerup', () => { if (!emApp) pedirEcra(); }, { once: true });
+  document.addEventListener('fullscreenchange', () => { atualizarBotao(); requestAnimationFrame(() => irPara(atual())); });
+  addEventListener('resize', () => requestAnimationFrame(() => { pag.scrollLeft = atual() * pag.clientWidth; }));
+  atualizarBotao();
+
   // Mantém o ecrã ligado (quando o browser deixa; no Fully Kiosk configura-se lá)
   async function manterAcordado() {
     try { await navigator.wakeLock?.request('screen'); } catch { /* sem suporte */ }
