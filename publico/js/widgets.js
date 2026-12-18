@@ -72,6 +72,77 @@
     return off;
   };
 
+  // ---------- Música: a cor do texto reage à capa do álbum ----------
+  // Lê as cores da capa (desfocada, como aparece no fundo) só na zona onde está o texto.
+  // Fundo escuro → texto branco; fundo claro → texto escuro; fundo misturado → escurece
+  // o fundo até o texto se ler e, se não chegar, põe uma película por trás do texto.
+  const lum = (r, g, b) => {
+    const c = [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const contraste = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  function limparCorMusica(el) {
+    el.classList.remove('capaClara', 'capaEscura', 'capaMista');
+    for (const v of ['--tinta', '--acento', '--contra', '--brilho', '--pelicula']) el.style.removeProperty(v);
+    if (el._corBloco) for (const [k, v] of Object.entries(el._corBloco)) if (v) el.style.setProperty(k, v);
+  }
+  function corDoTextoNaCapa(el, capa) {
+    if (!el._corBloco) el._corBloco = Object.fromEntries(['--tinta', '--acento', '--contra'].map((k) => [k, el.style.getPropertyValue(k)]));
+    const pedido = (el._pedidoCapa = (el._pedidoCapa || 0) + 1);
+    if (!capa) { limparCorMusica(el); return; }
+    const img = new Image();
+    img.onload = () => {
+      if (pedido !== el._pedidoCapa) return;
+      try {
+        const corpo = el.querySelector('.musicaCorpo');
+        const R = el.getBoundingClientRect(), B = corpo.getBoundingClientRect();
+        if (!R.width || !R.height) { el._capa = undefined; return; } // página escondida: tenta outra vez depois
+        const esc = 80 / R.width; // tela pequena, com as proporções do bloco
+        const L = Math.max(8, Math.round(R.width * esc)), A = Math.max(4, Math.round(R.height * esc));
+        // o fundo ocupa o bloco com 20% a mais de cada lado (como no CSS) e é recortado a cobrir
+        const fx = -0.2 * L, fy = -0.2 * A, fl = 1.4 * L, fa = 1.4 * A;
+        const k = Math.max(fl / img.width, fa / img.height);
+        const dl = img.width * k, da = img.height * k;
+        const zx = Math.max(0, Math.floor((B.left - R.left) * esc)), zy = Math.max(0, Math.floor((B.top - R.top) * esc));
+        const zl = Math.max(1, Math.min(Math.ceil(B.width * esc), L - zx)), za = Math.max(1, Math.min(Math.ceil(B.height * esc), A - zy));
+        const tela = document.createElement('canvas');
+        tela.width = L; tela.height = A;
+        const ctx = tela.getContext('2d', { willReadFrequently: true });
+        const medir = (brilho) => {
+          ctx.clearRect(0, 0, L, A);
+          ctx.filter = `blur(${Math.max(1, 28 * esc)}px) brightness(${brilho}) saturate(1.3)`;
+          ctx.drawImage(img, fx + (fl - dl) / 2, fy + (fa - da) / 2, dl, da);
+          const d = ctx.getImageData(zx, zy, zl, za).data;
+          let min = 1, max = 0, soma = 0, n = 0;
+          for (let i = 0; i < d.length; i += 4) { const v = lum(d[i], d[i + 1], d[i + 2]); min = Math.min(min, v); max = Math.max(max, v); soma += v; n++; }
+          return { min, max, media: soma / n };
+        };
+        const base = medir(1);
+        let modo = 'capaEscura', brilho = 1, pelicula = 0;
+        if (contraste(base.min, 0) >= 4.5 || (base.media > 0.45 && contraste(base.min, 0) >= 3)) {
+          modo = 'capaClara'; // claro: texto escuro e cores vivas
+        } else if (contraste(1, base.max) < 4.5) {
+          // misturado ou claro demais para texto escuro: escurece o fundo até o branco se ler bem
+          for (const b of [0.85, 0.72, 0.6, 0.5, 0.42]) {
+            brilho = b;
+            if (contraste(1, medir(b).max) >= 4.5) break;
+          }
+          if (contraste(1, medir(brilho).max) < 4.5) { modo = 'capaMista'; pelicula = 0.4; }
+        }
+        limparCorMusica(el);
+        el.classList.add(modo);
+        const escuro = modo === 'capaClara';
+        el.style.setProperty('--tinta', escuro ? '#111318' : '#fff');
+        el.style.setProperty('--acento', escuro ? '#111318' : '#fff');
+        el.style.setProperty('--contra', escuro ? '#fff' : '#0a0a10');
+        el.style.setProperty('--brilho', String(brilho));
+        el.style.setProperty('--pelicula', String(pelicula));
+      } catch { limparCorMusica(el); }
+    };
+    img.onerror = () => { if (pedido === el._pedidoCapa) limparCorMusica(el); };
+    img.src = `/api/musica/capa?n=${Date.now()}`;
+  }
+
   window.WIDGETS = {
     relogio: {
       partes: [['Data', '[data-c=data]'], ['Hora', '.relogio'], ['Saudação', '[data-c=ola]']],
@@ -404,6 +475,7 @@
           $(el, '[data-c=bg]').style.backgroundImage = url;
           $(el, '[data-c=capa]').style.backgroundImage = url;
           $(el, '[data-c=capa]').classList.toggle('comCapa', !!M.capa);
+          corDoTextoNaCapa(el, M.capa);
         }
       }
     },

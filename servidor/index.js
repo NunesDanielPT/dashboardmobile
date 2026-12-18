@@ -251,6 +251,26 @@ app.post('/api/acoes/ligar-pc', async (_req, res) => {
   }
 });
 
+// Capa do álbum servida pelo próprio dashboard: assim o telemóvel pode ler as cores
+// da imagem e escolher a cor do texto. Só serve a capa que está a tocar agora.
+let capaGuardada = { url: null, tipo: '', dados: null };
+app.get('/api/musica/capa', async (_req, res) => {
+  const url = estado.musica?.capa || estado.sonos?.capa;
+  if (!url || !/^https?:\/\//.test(url)) return res.sendStatus(404);
+  try {
+    if (capaGuardada.url !== url) {
+      const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
+      if (!r.ok) return res.sendStatus(502);
+      const dados = Buffer.from(await r.arrayBuffer());
+      if (dados.length > 5e6) return res.sendStatus(413);
+      capaGuardada = { url, tipo: r.headers.get('content-type') || 'image/jpeg', dados };
+    }
+    res.set('Content-Type', capaGuardada.tipo).set('Cache-Control', 'no-store').send(capaGuardada.dados);
+  } catch {
+    res.sendStatus(502);
+  }
+});
+
 // Controlo da música: play, pausa, alternar, seguinte, anterior, volume, mais, menos
 app.post(['/api/musica/:acao', '/api/sonos/:acao'], async (req, res) => {
   try {
