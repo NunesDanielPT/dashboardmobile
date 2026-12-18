@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dashboard</string>
+    <string name="admin_descricao">Permite ao Dashboard bloquear o ecrã quando o PC de jogos desliga.</string>
+</resources>

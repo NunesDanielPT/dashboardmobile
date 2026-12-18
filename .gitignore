@@ -3,3 +3,7 @@ dados/
 .env
 esp32/sensor_sala/config.h
 .DS_Store
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties

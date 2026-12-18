@@ -1,5 +1,7 @@
 # Preparar o telemóvel
 
+> **Recomendado:** usa a **app Android do dashboard** ([docs/app-android.md](app-android.md)). Faz tudo o que está neste guia (ecrã inteiro, ecrã sempre aceso, arrancar sozinha) e ainda apaga e acende o ecrã quando o PC desliga e liga, sem precisar da versão paga do Fully Kiosk. O resto deste guia serve para quem preferir o Fully Kiosk ou o browser.
+
 ## O que é preciso
 
 - Um telemóvel Android (serve um antigo)

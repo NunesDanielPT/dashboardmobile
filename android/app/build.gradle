@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+// O número da versão vem do GitHub Actions (número do build); localmente é 1
+def numeroVersao = Integer.parseInt((project.findProperty('versionCode') ?: '1').toString())
+
+android {
+    namespace 'pt.nunesdaniel.dashboardmobile'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'pt.nunesdaniel.dashboardmobile'
+        minSdk 24
+        targetSdk 34
+        versionCode numeroVersao
+        versionName "1.0.${numeroVersao}"
+    }
+
+    // Chave fixa para que as atualizações instalem por cima da versão anterior.
+    // É uma chave só para esta app pessoal (não é publicada na Play Store).
+    signingConfigs {
+        app {
+            storeFile file('dashboardmobile.keystore')
+            storePassword 'dashboardmobile'
+            keyAlias 'dashboardmobile'
+            keyPassword 'dashboardmobile'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.app
+        }
+        debug {
+            signingConfig signingConfigs.app
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}

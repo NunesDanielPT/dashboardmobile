@@ -179,10 +179,12 @@
   let apagarEm = 0;
   function adormecer() {
     $('descanso').classList.add('ativo');
+    try { window.DashApp?.turnScreenOff(); } catch { /* sem a app Android */ }
     try { window.fully?.turnScreenOff?.(); } catch { /* sem Fully Kiosk */ }
   }
   function acordar(irParaPc) {
     $('descanso').classList.remove('ativo');
+    try { window.DashApp?.turnScreenOn(); } catch { /* sem a app Android */ }
     try { window.fully?.turnScreenOn?.(); } catch { /* sem Fully Kiosk */ }
     if (irParaPc) {
       // vai para a página que tem o botão "Ligar o PC"
@@ -300,7 +302,7 @@
   // O browser só deixa depois de um toque, por isso pede-se no primeiro toque
   const btnEcra = $('ecraInteiro');
   const podeEcra = !!document.documentElement.requestFullscreen;
-  const emApp = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+  const emApp = !!window.DashApp || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
   const atualizarBotao = () => { btnEcra.hidden = !podeEcra || emApp || !!document.fullscreenElement; };
   async function pedirEcra() {
     if (!podeEcra || document.fullscreenElement) return;
@@ -315,7 +317,7 @@
   addEventListener('resize', () => requestAnimationFrame(() => { pag.scrollLeft = atual() * pag.clientWidth; }));
   atualizarBotao();
 
-  // Mantém o ecrã ligado (quando o browser deixa; no Fully Kiosk configura-se lá)
+  // Mantém o ecrã ligado (quando o browser deixa; na app Android e no Fully Kiosk já está tratado)
   async function manterAcordado() {
     try { await navigator.wakeLock?.request('screen'); } catch { /* sem suporte */ }
   }

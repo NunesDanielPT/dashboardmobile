@@ -44,7 +44,7 @@ O telemóvel só abre uma página web. Todo o trabalho é feito no servidor.
 | Peça | O que é preciso | Guia |
 |---|---|---|
 | Servidor Ubuntu | Docker + Portainer (já tens) e a rede `networksv2026` | [docs/instalacao-servidor.md](docs/instalacao-servidor.md) |
-| Telemóvel | Android com o **Fully Kiosk Browser** e um carregador | [docs/telemovel.md](docs/telemovel.md) |
+| Telemóvel | Android com a **app do dashboard** ([descarregar APK](https://github.com/NunesDanielPT/dashboardmobile/releases/latest/download/dashboardmobile.apk)) e um carregador | [docs/app-android.md](docs/app-android.md) |
 | Sensor da sala | ESP32 + sensor **SHT31** (ou DHT22) + Arduino IDE | [docs/sensor-esp32.md](docs/sensor-esp32.md) |
 | PC de jogos | **LibreHardwareMonitor** com o servidor web ligado | [docs/pc-gaming.md](docs/pc-gaming.md) |
 | Agenda | O link iCal secreto de cada calendário | [docs/calendario.md](docs/calendario.md) |
@@ -65,7 +65,7 @@ Não precisas de ter tudo pronto para começar: o que ainda não estiver configu
    - Variáveis de ambiente `ADMIN_PASSWORD` (password do admin) e `WOL_TOKEN` (um texto qualquer)
 2. *Deploy the stack*.
 3. No computador, abre `http://IP-DO-SERVIDOR:8090/admin` e configura o que quiseres.
-4. No telemóvel, abre `http://IP-DO-SERVIDOR:8090` no Fully Kiosk.
+4. No telemóvel, instala a [app Android](https://github.com/NunesDanielPT/dashboardmobile/releases/latest/download/dashboardmobile.apk) e mete o endereço `http://IP-DO-SERVIDOR:8090`.
 
 Os passos ao pormenor estão em [docs/instalacao-servidor.md](docs/instalacao-servidor.md).
 
@@ -108,7 +108,8 @@ dashboardmobile/
 │   ├── css/dashboard.css
 │   ├── js/                   fundos animados, ícones, widgets e ligação ao servidor
 │   └── admin/                painel de admin
-├── esp32/sensor_sala/        firmware do sensor da sala (Arduino)
+├── android/                  app Android (ecrã inteiro, apagar/acender o ecrã); APK em Releases
+├── esp32/                    firmware do relógio/sensor da sala (Arduino)
 └── docs/                     guias de instalação
 ```
 
