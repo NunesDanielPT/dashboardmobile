@@ -337,3 +337,9 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .editor .vazia{border:2px dashed rgba(255,255,255,.22);border-radius:var(--cantos);display:grid;place-items:center;color:rgba(255,255,255,.5);font-size:28px;cursor:pointer;background:none}
 .editor .vazia:hover{border-color:rgba(255,255,255,.6);color:#fff}
 .editor #pontos,.editor #ecraInteiro{display:none}
+
+/* editor: as partes do bloco selecionado podem ser arrastadas */
+.editor .w.selecionado [data-parte]{pointer-events:auto}
+.editor .w.selecionado [data-parte] *{pointer-events:none}
+.editor .w.selecionado [data-parte]{outline:1px dashed color-mix(in srgb,var(--tinta) 55%,transparent);outline-offset:2px;cursor:move}
+.editor .w.selecionado [data-parte]:hover,.editor .w.selecionado [data-parte].aMexer{outline:2px solid #60a5fa}

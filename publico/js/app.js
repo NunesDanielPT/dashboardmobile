@@ -203,6 +203,9 @@
         if (s.position === 'absolute') continue;
         const xr = medir(x, el);
         if (xr.right > direita || (xr.bottom > baixo && !x.closest('.agendaLista, .chips'))) return true;
+        // partes mudadas de sítio lá dentro aumentam o "scroll" sem nada sair do bloco: aí só contam as posições
+        const temMovidas = !!x.querySelector('[data-movida]');
+        if (temMovidas) continue;
         if (s.textOverflow !== 'ellipsis' && x.scrollWidth > x.clientWidth + 2) return true;
         // texto cortado em altura (ex.: título limitado a 3 linhas)
         if (s.overflow === 'hidden' && s.textOverflow !== 'ellipsis' && x.scrollHeight > x.clientHeight + 2) return true;
@@ -213,6 +216,7 @@
       if (s.position === 'absolute' || s.display === 'none') continue;
       const cr = medir(c, el);
       if (cr.bottom > baixo || cr.right > direita) return true;
+      if (c.matches('[data-movida]') || c.querySelector('[data-movida]')) continue;
       if (s.overflow === 'visible' && (c.scrollHeight > c.clientHeight + 2 || (s.textOverflow !== 'ellipsis' && c.scrollWidth > c.clientWidth + 2))) return true;
     }
     return false;
@@ -222,20 +226,75 @@
     if (!partes?.length || !m.el.isConnected) return;
     const tam = m.w.conteudo?.tam || {};
     // só recalcula quando o texto, o tamanho do bloco ou as escolhas mudam
-    const assinatura = `${m.el.textContent.length}|${m.el.clientWidth}x${m.el.clientHeight}|${JSON.stringify(tam)}`;
+    const assinatura = `${m.el.textContent.length}|${m.el.clientWidth}x${m.el.clientHeight}|${JSON.stringify(m.w.conteudo || {})}`;
     if (m.assinatura === assinatura) return;
     m.assinatura = assinatura;
     // Primeiro encolhem as partes que não foram aumentadas; só depois, se preciso, todas
     let fOutras = 1, f = 1;
+    const c = m.w.conteudo || {};
+    const pos = c.pos || {}, oculto = c.oculto || {};
+    // camadas: a primeira da lista fica à frente
+    const ordem = Array.isArray(c.ordem) ? c.ordem : null;
+    const zDe = (i) => (ordem && ordem.includes(i) ? 50 - ordem.indexOf(i) : 0);
     const aplicar = () => partes.forEach(([, sel], i) => {
       const base = tam[i] || 1;
       const v = Math.round(base * (base <= 1 ? fOutras : 1) * f * 1000) / 1000;
+      const [dx, dy] = pos[i] || [0, 0];
       m.el.querySelectorAll(sel).forEach((x) => {
         x.style.zoom = v === 1 ? '' : String(v);
         // um elemento que ocupa a largura toda não pode ficar mais largo do que o bloco ao ser aumentado
         x.style.maxWidth = v > 1 && !getComputedStyle(x).display.startsWith('inline') ? `calc(100% / ${v})` : '';
+        if (EDITOR) x.dataset.parte = i;
+        x.style.visibility = oculto[i] ? 'hidden' : '';
+        // posição livre: deslocamento em relação ao sítio normal (em fração do bloco)
+        x._v = v;
+        x._desl = [dx * m.el.clientWidth, dy * m.el.clientHeight];
+        x.style.translate = dx || dy ? `${x._desl[0] / v}px ${x._desl[1] / v}px` : '';
+        const z = zDe(i);
+        // uma parte mudada de sítio fica só com a largura do que mostra, para poder andar para os lados
+        x.style.width = (dx || dy) && !getComputedStyle(x).display.startsWith('inline') ? 'fit-content' : '';
+        if (dx || dy) x.dataset.movida = ''; else delete x.dataset.movida;
+        if (z || dx || dy) {
+          if (getComputedStyle(x).position === 'static') x.style.position = 'relative';
+          x.style.zIndex = String(z || 1);
+          // quem a contém não pode cortá-la (exceto listas, que cortam o que sobra)
+          if (dx || dy) for (let a = x.parentElement; a && a !== m.el; a = a.parentElement) {
+            if (!a.matches('.agenda, .agendaLista, .chips')) a.style.overflow = 'visible';
+          }
+        } else {
+          x.style.zIndex = '';
+        }
       });
     });
+    // uma parte mudada de sítio nunca sai do bloco: se passar da borda, volta para dentro
+    const prender = () => {
+      const R0 = m.el.getBoundingClientRect(), cs = getComputedStyle(m.el);
+      // os mesmos limites que o encaixe automático usa (meia margem de cada lado)
+      const R = { left: R0.left + parseFloat(cs.paddingLeft) * 0.5, right: R0.right - parseFloat(cs.paddingRight) * 0.5 - 1,
+        top: R0.top + parseFloat(cs.paddingTop) * 0.5, bottom: R0.bottom - parseFloat(cs.paddingBottom) * 0.5 - 1 };
+      R.width = R.right - R.left; R.height = R.bottom - R.top;
+      const folga = 0;
+      partes.forEach(([, sel], i) => {
+        if (!pos[i]) return;
+        m.el.querySelectorAll(sel).forEach((x) => {
+          if (!x.offsetParent && getComputedStyle(x).position !== 'fixed') return;
+          const q = medir(x, m.el);
+          let [ex, ey] = x._desl;
+          if (q.width <= R.width - 2 * folga) {
+            if (q.left < R.left + folga) ex += R.left + folga - q.left;
+            else if (q.right > R.right - folga) ex -= q.right - (R.right - folga);
+          } else ex += R.left + folga - q.left;
+          if (q.height <= R.height - 2 * folga) {
+            if (q.top < R.top + folga) ey += R.top + folga - q.top;
+            else if (q.bottom > R.bottom - folga) ey -= q.bottom - (R.bottom - folga);
+          } else ey += R.top + folga - q.top;
+          if (ex !== x._desl[0] || ey !== x._desl[1]) {
+            x._desl = [ex, ey];
+            x.style.translate = `${ex / x._v}px ${ey / x._v}px`;
+          }
+        });
+      });
+    };
     // reserva o espaço do ícone flutuante (tempo) com o tamanho que ele tem agora
     const icone = m.el.querySelector(':scope > .icone');
     const topo = m.el.querySelector(':scope > .topo');
@@ -246,7 +305,7 @@
       topo.style[lado] = Math.round(medir(icone, m.el).width * 0.85) + 'px';
     };
     const aplicarOriginal = aplicar;
-    const aplicarTudo = () => { aplicarOriginal(); reservar(); };
+    const aplicarTudo = () => { aplicarOriginal(); reservar(); prender(); };
     aplicarTudo();
     const aumentou = Object.values(tam).some((v) => v > 1);
     // as partes onde não se mexeu encolhem no máximo até ~60%, para continuarem legíveis
@@ -346,6 +405,21 @@
       const pi = +el.dataset.p, i = +el.dataset.i;
       const w = CONFIG.paginas[pi].widgets[i];
       const grelha = el.parentElement;
+      // bloco selecionado: arrastar uma parte (camada) lá dentro
+      if (el.classList.contains('selecionado') && !e.target.closest('.pega')) {
+        let alvo = null;
+        for (let a = e.target; a && a !== el; a = a.parentElement) if (a.dataset?.parte !== undefined) { alvo = a; break; }
+        if (alvo) {
+          const k = +alvo.dataset.parte;
+          const m = montados.find((x) => x.el === el);
+          const p0 = (w.conteudo?.pos || {})[k] || [0, 0];
+          acao = { modo: 'parte', el, i, pi, m, k, x0: e.clientX, y0: e.clientY, p0, p: p0, mexeu: false };
+          el.setPointerCapture(e.pointerId);
+          alvo.classList.add('aMexer');
+          acao.alvo = alvo;
+          return;
+        }
+      }
       const c = celula(grelha, e.clientX, e.clientY);
       acao = {
         modo: e.target.closest('.pega') ? 'tamanho' : 'mover',
@@ -358,6 +432,17 @@
 
     pag.addEventListener('pointermove', (e) => {
       if (!acao) return;
+      if (acao.modo === 'parte') {
+        const { el, m, k } = acao;
+        const lim = (v) => Math.max(-1, Math.min(1, Math.round(v * 1000) / 1000));
+        const p = [lim(acao.p0[0] + (e.clientX - acao.x0) / el.clientWidth), lim(acao.p0[1] + (e.clientY - acao.y0) / el.clientHeight)];
+        if (Math.abs(e.clientX - acao.x0) + Math.abs(e.clientY - acao.y0) > 3) acao.mexeu = true;
+        acao.p = p;
+        m.w.conteudo = { ...(m.w.conteudo || {}), pos: { ...(m.w.conteudo?.pos || {}), [k]: p } };
+        m.assinatura = '';
+        ajustar(m);
+        return;
+      }
       const { colunas, linhas } = L();
       const ws = CONFIG.paginas[acao.pi].widgets;
       const c = celula(acao.grelha, e.clientX, e.clientY);
@@ -378,6 +463,16 @@
 
     const largar = () => {
       if (!acao) return;
+      if (acao.modo === 'parte') {
+        const { i, k, mexeu, alvo } = acao;
+        // guarda o sítio onde a parte ficou de facto (já presa dentro do bloco)
+        const p = mexeu ? [Math.round(alvo._desl[0] / acao.el.clientWidth * 1000) / 1000, Math.round(alvo._desl[1] / acao.el.clientHeight * 1000) / 1000] : null;
+        alvo.classList.remove('aMexer');
+        acao = null;
+        if (mexeu) parent.postMessage({ tipo: 'parte', i, parte: k, pos: p }, location.origin);
+        else parent.postMessage({ tipo: 'camada', i, parte: k }, location.origin);
+        return;
+      }
       acao.el.classList.remove('arrastar');
       const { i, x, y, w, h, mexeu } = acao;
       acao = null;

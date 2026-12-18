@@ -227,10 +227,18 @@
     if (e.origin !== location.origin || !C) return;
     const m = e.data;
     if (m.tipo === 'pronto') enviarPrevia();
-    if (m.tipo === 'selecionar') { sel = m.i; celulaLivre = null; desenharPainel(); enviarPrevia(); }
+    if (m.tipo === 'selecionar') { if (sel !== m.i) parteFoco = -1; sel = m.i; celulaLivre = null; desenharPainel(); enviarPrevia(); }
     if (m.tipo === 'alterar') {
       Object.assign(W()[m.i], { x: m.x, y: m.y, w: m.w, h: m.h });
       sel = m.i; celulaLivre = null; alterado(); desenharPainel(); enviarPrevia();
+    }
+    if (m.tipo === 'parte' && W()[m.i]) {
+      sel = m.i; parteFoco = m.parte;
+      mudarConteudo(W()[m.i], (c) => { c.pos = { ...(c.pos || {}), [m.parte]: m.pos }; });
+    }
+    if (m.tipo === 'camada' && W()[m.i]) {
+      sel = m.i; parteFoco = m.parte; desenharPainel();
+      document.querySelector(`[data-camada="${m.parte}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
     if (m.tipo === 'vazia') { sel = -1; celulaLivre = { x: m.x, y: m.y }; desenharPainel(); enviarPrevia(); }
   });
@@ -277,6 +285,22 @@
   };
 
   // Painel da direita: catálogo (nada selecionado) ou propriedades do bloco selecionado
+  // ---------- camadas (partes de um bloco) ----------
+  let parteFoco = -1;
+  const partesDe = (def) => def.partes || [['Título', '.rot'], ['Número principal', '.valor'], ['Texto', '.sec']];
+  function ordemCamadas(w) {
+    const n = partesDe(window.WIDGETS[w.tipo]).length;
+    const o = (w.conteudo?.ordem || []).filter((i) => Number.isInteger(i) && i >= 0 && i < n);
+    for (let i = 0; i < n; i++) if (!o.includes(i)) o.push(i);
+    return o;
+  }
+  function mudarConteudo(w, mudar) {
+    const c = structuredClone(w.conteudo || {});
+    mudar(c);
+    w.conteudo = c;
+    alterado(); desenharPainel(); enviarPrevia();
+  }
+
   function desenharPainel() {
     const p = $('painel');
     const w = W()[sel];
@@ -311,8 +335,22 @@
         `<button data-cor="${c}" class="${c === cor ? 'ativo' : ''}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('')}
         <button class="padrao" data-cor="">Cor do tema</button><input type="color" data-campo="corLivre" value="${cor}" aria-label="Outra cor" style="grid-column:span 4;width:100%"></div></div>
       <div class="conteudo3"><span class="rot" style="margin:0">Conteúdo do bloco</span>
-        ${(def.partes || [['Título', '.rot'], ['Número principal', '.valor'], ['Texto', '.sec']]).map(([nome], i) =>
-          `<label>Tamanho: ${esc(nome)} <output>${pct(c.tam?.[i])}%</output><input type="range" min="0.3" max="2.5" step="0.05" value="${c.tam?.[i] || 1}" data-tam="${i}"></label>`).join('')}
+        <p class="dica">Camadas: a de cima fica à frente. Arrasta-as na lista para mudar a ordem. Na pré-visualização, arrasta cada parte para onde quiseres dentro do bloco (podem ficar umas por cima das outras).</p>
+        <div class="camadas" data-camadas>${ordemCamadas(w).map((i) => {
+          const nome = partesDe(def)[i][0];
+          const mexida = !!c.pos?.[i];
+          const olho = c.oculto?.[i]
+            ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18M10.6 6.2A10 10 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.5 7.6C4 9.3 2.5 12 2.5 12S6 18 12 18c1.6 0 3-.4 4.2-1"/></svg>'
+            : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.8"/></svg>';
+          return `<div class="camada${c.oculto?.[i] ? ' escondida' : ''}${parteFoco === i ? ' foco' : ''}" draggable="true" data-camada="${i}">
+            <div class="camadaTopo"><span class="pegaCamada" aria-hidden="true">⋮⋮</span><b title="${esc(nome)}">${esc(nome)}</b>
+              <button class="mini" data-acao="subir" data-i="${i}" title="Para a frente" aria-label="Para a frente">↑</button>
+              <button class="mini" data-acao="descer" data-i="${i}" title="Para trás" aria-label="Para trás">↓</button>
+              <button class="mini" data-acao="ver" data-i="${i}" title="${c.oculto?.[i] ? 'Mostrar' : 'Esconder'}" aria-label="${c.oculto?.[i] ? 'Mostrar' : 'Esconder'}">${olho}</button>
+              ${mexida ? `<button class="mini" data-acao="sitio" data-i="${i}" title="Voltar ao sítio normal" aria-label="Voltar ao sítio normal">↺</button>` : ''}</div>
+            <div class="tamLinha"><input type="range" min="0.3" max="2.5" step="0.05" value="${c.tam?.[i] || 1}" data-tam="${i}" aria-label="Tamanho: ${esc(nome)}"><output>${pct(c.tam?.[i])}%</output></div>
+          </div>`;
+        }).join('')}</div>
         <div><span class="rot">Alinhar na horizontal</span>${seg('h', [['esq', 'Esquerda'], ['centro', 'Centro'], ['dir', 'Direita']], c.h || 'esq')}</div>
         <div><span class="rot">Alinhar na vertical</span>${seg('v', [['auto', 'Normal'], ['topo', 'Cima'], ['meio', 'Meio'], ['fundo', 'Baixo']], c.v || 'auto')}</div>
         <label class="check"><input type="checkbox" data-conteudo="titulo" ${c.titulo === false ? '' : 'checked'}> Mostrar o título</label>
@@ -366,6 +404,26 @@
       w.conteudo = { ...(w.conteudo || {}), [seg.dataset.seg]: b.dataset.v };
       alterado(); desenharPainel(); enviarPrevia();
     }
+    if (w && ['subir', 'descer'].includes(b.dataset.acao)) {
+      const k = +b.dataset.i;
+      mudarConteudo(w, (c) => {
+        const o = ordemCamadas(w), j = o.indexOf(k), n = j + (b.dataset.acao === 'subir' ? -1 : 1);
+        if (n < 0 || n >= o.length) return;
+        [o[j], o[n]] = [o[n], o[j]];
+        c.ordem = o;
+      });
+      return;
+    }
+    if (w && b.dataset.acao === 'ver') {
+      const k = +b.dataset.i;
+      mudarConteudo(w, (c) => { c.oculto = { ...(c.oculto || {}) }; if (c.oculto[k]) delete c.oculto[k]; else c.oculto[k] = true; });
+      return;
+    }
+    if (w && b.dataset.acao === 'sitio') {
+      const k = +b.dataset.i;
+      mudarConteudo(w, (c) => { if (c.pos) delete c.pos[k]; });
+      return;
+    }
     if (b.dataset.acao === 'reporConteudo' && w) { delete w.conteudo; alterado(); desenharPainel(); enviarPrevia(); }
     if (b.dataset.acao === 'remover') { W().splice(sel, 1); sel = -1; alterado(); desenharPainel(); enviarPrevia(); }
     if (b.dataset.acao === 'duplicar' && w) {
@@ -375,6 +433,44 @@
       sel = W().length - 1; alterado(); desenharPainel(); enviarPrevia();
     }
   });
+  // arrastar as camadas na lista para mudar a ordem
+  let camadaArrastada = null;
+  $('painel').addEventListener('dragstart', (e) => {
+    const r = e.target.closest?.('[data-camada]');
+    if (!r) return;
+    camadaArrastada = +r.dataset.camada;
+    r.classList.add('aArrastar');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', String(camadaArrastada));
+  });
+  $('painel').addEventListener('dragover', (e) => {
+    const r = e.target.closest?.('[data-camada]');
+    if (!r || camadaArrastada === null) return;
+    e.preventDefault();
+    document.querySelectorAll('.camada.alvoCima, .camada.alvoBaixo').forEach((x) => x.classList.remove('alvoCima', 'alvoBaixo'));
+    const q = r.getBoundingClientRect();
+    r.classList.add(e.clientY < q.top + q.height / 2 ? 'alvoCima' : 'alvoBaixo');
+  });
+  $('painel').addEventListener('drop', (e) => {
+    const r = e.target.closest?.('[data-camada]');
+    const w = W()[sel];
+    if (!r || camadaArrastada === null || !w) return;
+    e.preventDefault();
+    const destino = +r.dataset.camada, antes = r.classList.contains('alvoCima');
+    const k = camadaArrastada;
+    camadaArrastada = null;
+    if (destino === k) return desenharPainel();
+    mudarConteudo(w, (c) => {
+      const o = ordemCamadas(w).filter((x) => x !== k);
+      o.splice(o.indexOf(destino) + (antes ? 0 : 1), 0, k);
+      c.ordem = o;
+    });
+  });
+  $('painel').addEventListener('dragend', () => {
+    camadaArrastada = null;
+    document.querySelectorAll('.camada.aArrastar, .camada.alvoCima, .camada.alvoBaixo').forEach((x) => x.classList.remove('aArrastar', 'alvoCima', 'alvoBaixo'));
+  });
+
   $('painel').addEventListener('change', (e) => {
     const el = e.target, w = W()[sel];
     if (!w || !el.dataset.campo) return; // os campos de conteúdo são tratados no 'input'
@@ -403,7 +499,7 @@
     if (w && ti !== undefined) {
       const v = Number(e.target.value);
       w.conteudo = { ...(w.conteudo || {}), tam: { ...(w.conteudo?.tam || {}), [ti]: v } };
-      e.target.previousElementSibling.textContent = Math.round(v * 100) + '%';
+      e.target.parentElement.querySelector('output').textContent = Math.round(v * 100) + '%';
       alterado(); enviarPrevia();
       return;
     }

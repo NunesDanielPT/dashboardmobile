@@ -138,3 +138,20 @@ label.check{display:flex;align-items:center;gap:10px;color:var(--ink)}
   main{padding:16px}
   .telemovel{padding:8px;border-radius:18px}
 }
+
+/* camadas de um bloco */
+.dica{margin:0;font-size:12.5px;line-height:1.45;color:var(--suave,#9aa3b2)}
+.camadas{display:grid;gap:6px}
+.camada{display:grid;gap:2px;padding:6px 8px;border:1px solid var(--linha);border-radius:10px;background:rgba(255,255,255,.03);cursor:grab}
+.camada.foco{border-color:#60a5fa;background:rgba(96,165,250,.1)}
+.camada.escondida b{opacity:.45;text-decoration:line-through}
+.camada.aArrastar{opacity:.4}
+.camada.alvoCima{box-shadow:0 -3px 0 #60a5fa}
+.camada.alvoBaixo{box-shadow:0 3px 0 #60a5fa}
+.camadaTopo{display:flex;align-items:center;gap:4px}
+.camadaTopo b{flex:1;min-width:0;font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.camadaTopo .mini{min-width:28px;min-height:28px;width:28px;padding:0;font-size:13px;display:grid;place-items:center;border-radius:8px}
+.pegaCamada{color:var(--suave,#9aa3b2);letter-spacing:-2px;cursor:grab;user-select:none;padding-right:2px}
+.tamLinha{display:flex;align-items:center;gap:8px}
+.tamLinha input{flex:1;min-width:0;margin:0;min-height:24px;height:24px}
+.tamLinha output{width:40px;text-align:right;font-size:12px;color:var(--suave,#9aa3b2)}

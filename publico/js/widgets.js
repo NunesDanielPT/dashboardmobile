@@ -448,7 +448,7 @@
           el._ligado = true;
           el.addEventListener('click', (e) => {
             const b = e.target.closest('button[data-a]');
-            if (!b) return;
+            if (!b || document.documentElement.classList.contains('editor')) return;
             e.stopPropagation();
             if (b.dataset.a === 'alternar') b.innerHTML = el._aTocar ? ICONES.play : ICONES.pausa; // resposta imediata
             enviar(b.dataset.a);
