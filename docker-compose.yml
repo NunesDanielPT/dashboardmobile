@@ -13,6 +13,9 @@ services:
     environment:
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-mudaisto}
       - TZ=${TZ:-Europe/Lisbon}
+      - WOL_TOKEN=${WOL_TOKEN:-troca-este-token}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"         # para chegar ao ajudante de Wake-on-LAN
     ports:
       - "${DASHBOARD_PORTA:-8090}:3000"
     volumes:
@@ -23,6 +26,19 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro    # lista de stacks (só leitura)
     networks:
       - networksv2026
+
+  # Ajudante de Wake-on-LAN: corre na rede do próprio servidor para conseguir
+  # enviar o pacote que liga o PC (o container principal não consegue fazer broadcast)
+  wol:
+    build: .
+    image: dashboardmobile:latest
+    container_name: dashboardmobile-wol
+    restart: unless-stopped
+    network_mode: host
+    command: ["node", "servidor/wol-ajudante.js"]
+    environment:
+      - WOL_PORTA=9099
+      - WOL_TOKEN=${WOL_TOKEN:-troca-este-token}
 
   mosquitto:
     image: eclipse-mosquitto:2

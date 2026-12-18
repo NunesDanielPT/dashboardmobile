@@ -29,6 +29,12 @@ Abre a app e em **Settings**:
 
 Depois carrega em **Reload Start URL**.
 
+## Apagar o ecrã quando o PC desliga
+
+Em **Admin → PC de jogos** podes ativar “Apagar o ecrã quando o PC desliga”. Num browser normal, o dashboard fica todo preto (num ecrã OLED gasta quase nada); tocar acorda-o e abre a página com o botão de ligar o PC.
+
+Com o Fully Kiosk o ecrã desliga mesmo e volta a acender sozinho quando o PC liga. Para isso, em **Settings → Advanced Web Settings**, liga **Enable JavaScript Interface** (é uma função da versão Plus).
+
 ## 3. Cuidados com o telemóvel
 
 - **Bateria:** ligado sempre à corrente, a bateria pode inchar com os anos. Se o telemóvel tiver um limite de carga (“carregamento inteligente” ou “proteger bateria”), ativa-o. Outra hipótese é ligá-lo a uma tomada inteligente que corta a corrente quando chega aos 80%.

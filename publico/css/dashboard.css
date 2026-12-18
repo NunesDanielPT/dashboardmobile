@@ -21,7 +21,8 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .w{position:relative;overflow:hidden;background:var(--cor,#334155);border-radius:var(--cantos);container-type:size;
   padding:clamp(8px,7cqmin,22px) clamp(10px,7cqmin,24px);display:flex;flex-direction:column;gap:2cqmin;text-align:start}
 .w::before{content:"";position:absolute;inset:0;background:linear-gradient(155deg,rgba(255,255,255,.16),rgba(255,255,255,0) 45%,rgba(0,0,0,.18));pointer-events:none}
-.w>*{position:relative}
+.w>*{position:relative;flex-shrink:0}
+.w .rot{flex:none}
 .w .rot{font-size:clamp(11px,min(12cqh,7.5cqw),22px);font-weight:500;line-height:1.15;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .w .valor{font-size:clamp(22px,min(40cqh,30cqw),140px);font-weight:700;line-height:.95;letter-spacing:-.03em;white-space:nowrap}
 .w .valor small{font-size:.42em;font-weight:500;margin-left:.15em;letter-spacing:0}
@@ -34,20 +35,21 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .clicavel:active{transform:scale(.98)}
 
 /* relógio */
-.relogio{font-size:clamp(40px,min(48cqh,32cqw),260px);font-weight:300;line-height:1;letter-spacing:-.04em;margin:auto 0}
+.relogio{flex:1 1 auto;display:flex;align-items:center;min-height:0;font-size:clamp(40px,min(48cqh,32cqw),260px);font-weight:300;line-height:1;letter-spacing:-.04em;margin:auto 0}
 
 /* gráfico de fundo */
-.fundoGrafico{position:absolute!important;left:0;right:0;bottom:0;width:100%;height:34%;pointer-events:none}
-.fundoGrafico.alto{height:40%}
+.fundoGrafico{position:absolute!important;left:0;right:0;bottom:0;width:100%;height:30%;pointer-events:none}
+.fundoGrafico.alto{height:36%}
 /* nos blocos com gráfico, os números ficam por cima da zona do gráfico */
-.w:has(.fundoGrafico) .fundo{margin-bottom:30cqh}
-.w:has(.fundoGrafico.alto) .fundo{margin-bottom:36cqh}
+.w:has(.fundoGrafico) .fundo{margin-bottom:24cqh}
+.w:has(.fundoGrafico.alto) .fundo{margin-bottom:30cqh}
+.w:has(.fundoGrafico) .sec{white-space:nowrap}
 .w .valor.m{font-size:clamp(20px,min(32cqh,22cqw),110px)}
 .fundoGrafico polyline{fill:none;stroke:rgba(255,255,255,.95);stroke-width:2.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .fundoGrafico polygon{fill:rgba(255,255,255,.2)}
 
 /* anéis */
-.aneis{flex:1;display:flex;align-items:center;justify-content:space-around;gap:3cqw}
+.aneis{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:space-around;gap:3cqw}
 .anel{display:grid;justify-items:center;gap:1.5cqh}
 .anel .circ{position:relative;width:min(56cqh,26cqw);aspect-ratio:1}
 .anel svg{width:100%;height:100%;transform:rotate(-90deg)}
@@ -73,7 +75,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 }
 
 /* listas de eventos */
-.eventos{list-style:none;margin:0;padding:0;display:grid;gap:min(4cqh,12px);align-content:start;overflow:hidden;flex:1}
+.eventos{list-style:none;margin:0;padding:0;display:grid;gap:min(4cqh,12px);align-content:start;overflow:hidden;flex:1 1 0;min-height:0}
 .eventos li{display:flex;gap:.7em;align-items:baseline;font-size:clamp(12px,min(13cqh,6cqw),26px);line-height:1.15}
 .eventos time{font-weight:700;flex:none;min-width:3em}
 .eventos small{display:block;font-size:.7em;opacity:.8}
@@ -85,7 +87,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .disco small{font-size:clamp(10px,8cqh,16px);opacity:.8}
 
 /* stacks */
-.chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;overflow:hidden;flex:1}
+.chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;overflow:hidden;flex:1 1 0;min-height:0}
 .chips li{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border-radius:99px;padding:3px 10px 3px 8px;font-size:clamp(11px,min(10cqh,4.5cqw),18px);white-space:nowrap}
 .chips i{width:.6em;height:.6em;border-radius:50%;background:#4ade80;box-shadow:0 0 6px #4ade80}
 .chips li.mal{background:rgba(248,113,113,.35)}
@@ -103,6 +105,39 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .camara iframe{border:0;width:100%;height:100%;background:#000;pointer-events:none}
 .camara .etiqueta{position:absolute;left:10px;top:8px;font-size:clamp(11px,9cqh,18px);background:rgba(0,0,0,.5);padding:3px 10px;border-radius:9px}
 .camara.semCam{padding:clamp(8px,7cqmin,22px) clamp(10px,7cqmin,24px)}
+
+/* botão para ligar o PC */
+.botaoLigar{display:flex;align-items:center;gap:.5em;border:0;border-radius:999px;background:#fff;color:#0a0a10;font-weight:700;
+  font-size:clamp(13px,min(13cqh,8cqw),26px);padding:.55em 1em .55em .7em;width:max-content;max-width:100%;min-height:44px}
+.botaoLigar svg{width:1.4em;height:1.4em;flex:none}
+.botaoLigar:disabled{background:rgba(255,255,255,.22);color:#fff}
+.w.ligado .botaoLigar svg{color:#4ade80}
+
+/* música */
+.musica{flex-direction:row;padding:0;gap:0}
+.musica .capaFundo{position:absolute!important;inset:-20%;background:center/cover no-repeat;filter:blur(28px) brightness(.5) saturate(1.3);pointer-events:none}
+.musica .capa{height:100%;width:min(100cqh,40cqw);flex:none;display:grid;place-items:center;background:rgba(0,0,0,.25) center/cover no-repeat}
+.musica .capa svg{width:40%;fill:#fff;color:#fff;opacity:.7}
+.musica .capa.comCapa svg{display:none}
+.musicaCorpo{flex:1 1 0;display:flex;flex-direction:column;gap:2.5cqh;padding:clamp(8px,6cqh,20px) clamp(10px,4cqw,22px);min-width:0}
+.faixa{min-width:0}
+.tituloFaixa{font-size:clamp(14px,min(15cqh,6cqw),36px);font-weight:700;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.faixa .sec{white-space:nowrap}
+.controlos{display:flex;align-items:center;gap:clamp(6px,3cqw,18px);margin-top:auto}
+.controlos button,.volume button{border:0;background:rgba(255,255,255,.18);border-radius:50%;display:grid;place-items:center;padding:0;flex:none;
+  width:clamp(36px,min(22cqh,11cqw),72px);height:clamp(36px,min(22cqh,11cqw),72px)}
+.controlos button svg,.volume button svg{width:55%;height:55%;fill:#fff}
+.controlos .principal{background:#fff;width:clamp(44px,min(28cqh,14cqw),88px);height:clamp(44px,min(28cqh,14cqw),88px)}
+.controlos .principal svg{fill:#0a0a10}
+.volume{display:flex;align-items:center;gap:8px}
+.volume button{width:clamp(30px,min(16cqh,8cqw),48px);height:clamp(30px,min(16cqh,8cqw),48px)}
+.volume input{flex:1;accent-color:#fff;height:32px;min-width:40px}
+@container (max-width:280px){.musica .capa{display:none}}
+@container (max-height:150px){.volume{display:none}}
+
+/* descanso: ecrã preto quando o PC desliga */
+#descanso{position:fixed;inset:0;z-index:20;background:#000;display:none;cursor:pointer}
+#descanso.ativo{display:block}
 
 /* ---------- indicador de páginas ---------- */
 #pontos{position:fixed;left:0;right:0;bottom:max(1px,env(safe-area-inset-bottom));z-index:3;display:flex;justify-content:center;gap:4px;pointer-events:none}
@@ -148,6 +183,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .editor .w.arrastar{cursor:grabbing;opacity:.85;z-index:3}
 .editor .w.selecionado{outline:3px solid #fff;outline-offset:2px;z-index:2}
 .editor .w iframe{pointer-events:none}
+.editor .w>*:not(.pega){pointer-events:none}
 .editor .pega{position:absolute!important;right:0;bottom:0;width:28px;height:28px;cursor:nwse-resize;touch-action:none;z-index:4;display:grid;place-items:center}
 .editor .pega::after{content:"";width:12px;height:12px;border-right:3px solid #fff;border-bottom:3px solid #fff;border-bottom-right-radius:4px;opacity:.9}
 .editor .vazia{border:2px dashed rgba(255,255,255,.22);border-radius:var(--cantos);display:grid;place-items:center;color:rgba(255,255,255,.5);font-size:28px;cursor:pointer;background:none}

@@ -85,7 +85,7 @@
         const velho = S.quando && Date.now() - S.quando > 5 * 60000;
         $(el, '[data-c=t]').textContent = num(S.t, 1) + '°';
         $(el, '[data-c=h]').textContent = velho ? 'Sensor sem leituras há 5 min'
-          : `${S.h == null ? '—' : Math.round(S.h) + '%'} humidade · ${S.h < seca ? 'ar seco' : S.h > alta ? 'húmido' : 'confortável'}`;
+          : `${S.h == null ? '—' : Math.round(S.h) + '%'} · ${S.h < seca ? 'ar seco' : S.h > alta ? 'húmido' : 'confortável'}`;
         grafico($(el, '[data-c=g]'), S.historico);
       }
     },
@@ -251,6 +251,99 @@
             grafico($(el, '[data-c=g]'), vals.length > 1 ? vals : [vals[0], vals[0]]);
           })
           .catch(() => { el._buscado = 0; });
+      }
+    },
+
+    pc_ligar: {
+      nome: 'PC de jogos: botão para ligar', cor: '#16a34a', w: 1, h: 1,
+      html: (_w, C) => `<div class="rot">${esc(C.gaming?.nome || 'PC de jogos')}</div>
+        <div class="fundo"><button class="botaoLigar" data-c="b" type="button">${ICONES.ligar}<span>Ligar o PC</span></button><div class="sec" data-c="s"></div></div>`,
+      atualizar(el, E, C) {
+        const b = $(el, '[data-c=b]'), s = $(el, '[data-c=s]');
+        if (!b._ligado) {
+          b._ligado = true;
+          b.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            if (el._online || el._aLigar) return;
+            el._aLigar = Date.now();
+            b.querySelector('span').textContent = 'A ligar…';
+            try {
+              const r = await fetch('/api/acoes/ligar-pc', { method: 'POST' });
+              if (!r.ok) throw new Error((await r.json()).erro);
+            } catch (err) {
+              el._aLigar = 0;
+              s.textContent = 'Erro: ' + err.message;
+            }
+          });
+        }
+        const online = E.gaming?.online;
+        el._online = !!online;
+        if (online) el._aLigar = 0;
+        const aLigar = el._aLigar && Date.now() - el._aLigar < 180000;
+        if (!aLigar && el._aLigar) el._aLigar = 0;
+        el.classList.toggle('ligado', !!online);
+        b.disabled = !!online || !!aLigar || !C.gaming?.pode_ligar;
+        b.querySelector('span').textContent = online ? 'Ligado' : aLigar ? 'A ligar…' : 'Ligar o PC';
+        if (!s.textContent.startsWith('Erro')) {
+          s.textContent = online ? 'Está a funcionar' : !C.gaming?.pode_ligar ? 'Falta o endereço MAC no admin' : aLigar ? 'Demora cerca de 30 s a arrancar' : 'Só liga, nunca desliga';
+        }
+      }
+    },
+
+    musica: {
+      nome: 'Música (coluna Sonos / Spotify)', cor: '#15803d', w: 2, h: 1, classe: () => 'musica',
+      html: (_w, C) => `<div class="capaFundo" data-c="bg"></div>
+        <div class="capa" data-c="capa">${ICONES.nota}</div>
+        <div class="musicaCorpo">
+          <div class="rot" data-c="n">${esc(C.sonos?.nome || 'Música')}</div>
+          <div class="faixa"><div class="tituloFaixa" data-c="t">—</div><div class="sec" data-c="a"></div></div>
+          <div class="controlos">
+            <button type="button" data-a="anterior" aria-label="Anterior">${ICONES.anterior}</button>
+            <button type="button" data-a="alternar" class="principal" aria-label="Tocar ou pausar">${ICONES.play}</button>
+            <button type="button" data-a="seguinte" aria-label="Seguinte">${ICONES.seguinte}</button>
+          </div>
+          <div class="volume">
+            <button type="button" data-a="menos" aria-label="Baixar volume">${ICONES.menos}</button>
+            <input type="range" min="0" max="100" step="1" data-c="vol" aria-label="Volume">
+            <button type="button" data-a="mais" aria-label="Subir volume">${ICONES.mais}</button>
+          </div>
+        </div>`,
+      atualizar(el, E) {
+        const M = E.sonos || {};
+        const vol = $(el, '[data-c=vol]');
+        const enviar = (a, valor) => fetch(`/api/sonos/${a}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valor }) }).catch(() => {});
+        if (!el._ligado) {
+          el._ligado = true;
+          el.addEventListener('click', (e) => {
+            const b = e.target.closest('button[data-a]');
+            if (!b) return;
+            e.stopPropagation();
+            if (b.dataset.a === 'alternar') b.innerHTML = el._aTocar ? ICONES.play : ICONES.pausa; // resposta imediata
+            enviar(b.dataset.a);
+          });
+          vol.addEventListener('input', () => { el._mexer = Date.now(); });
+          vol.addEventListener('change', () => { el._mexer = Date.now(); enviar('volume', vol.value); });
+        }
+        el.classList.toggle('apagado', !M.online);
+        if (!M.online) {
+          $(el, '[data-c=t]').textContent = M.desativado ? 'Música desativada' : 'Coluna desligada';
+          $(el, '[data-c=a]').textContent = M.desativado ? 'Ativa no painel de admin' : 'Sem resposta da coluna';
+          return;
+        }
+        el._aTocar = M.a_tocar;
+        $(el, '[data-c=t]').textContent = M.titulo || (M.a_tocar ? 'A tocar' : 'Nada a tocar');
+        $(el, '[data-c=a]').textContent = [M.artista, M.album].filter(Boolean).join(' · ');
+        const alternar = $(el, '[data-a=alternar]');
+        const icone = M.a_tocar ? ICONES.pausa : ICONES.play;
+        if (alternar.innerHTML !== icone) alternar.innerHTML = icone;
+        if (!el._mexer || Date.now() - el._mexer > 3000) vol.value = M.volume ?? 0;
+        if (el._capa !== M.capa) {
+          el._capa = M.capa;
+          const url = M.capa ? `url("${M.capa.replace(/"/g, '%22')}")` : '';
+          $(el, '[data-c=bg]').style.backgroundImage = url;
+          $(el, '[data-c=capa]').style.backgroundImage = url;
+          $(el, '[data-c=capa]').classList.toggle('comCapa', !!M.capa);
+        }
       }
     },
 

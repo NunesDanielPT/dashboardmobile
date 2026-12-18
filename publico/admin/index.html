@@ -20,6 +20,7 @@
     <a href="#servidor">Servidor</a>
     <a href="#gaming">PC de jogos</a>
     <a href="#calendario">Calendário</a>
+    <a href="#musica">Música (Sonos)</a>
     <a href="#cameras">Câmaras</a>
     <a href="#intervalos">Intervalos e histórico</a>
     <a href="#estado">Estado das ligações <span class="ponto" id="estadoGeral"></span></a>
@@ -116,12 +117,34 @@
       <label>IP do PC<input id="gaming.ip" placeholder="192.168.0.20" inputmode="decimal"></label>
       <label>Porta<input id="gaming.porta" type="number" placeholder="8085"></label>
     </div>
+    <h3>Ligar o PC pelo telemóvel (Wake-on-LAN)</h3>
+    <p class="sub">O widget “PC de jogos: botão para ligar” só liga o PC, nunca o desliga. Antes, ativa o Wake-on-LAN na BIOS e no Windows: vê <code>docs/ligar-pc.md</code>.</p>
+    <div class="campos">
+      <label>Endereço MAC do PC<input id="gaming.mac" placeholder="04:7C:16:AB:CD:EF"></label>
+      <label>Endereço de broadcast da rede<input id="gaming.broadcast" placeholder="192.168.0.255" inputmode="decimal"></label>
+    </div>
+    <h3>Apagar o ecrã quando o PC desliga</h3>
+    <p class="sub">Quando o PC de jogos se desliga, o telemóvel fica com o ecrã preto. Tocar acorda-o e abre a página com o botão de ligar o PC. Com o Fully Kiosk (interface JavaScript ligada) o ecrã desliga mesmo e volta a acender quando o PC liga.</p>
+    <div class="campos">
+      <label class="check"><input type="checkbox" id="descanso.ativo"> Apagar o ecrã quando o PC desliga</label>
+      <label>Esperar quantos minutos antes de apagar<input id="descanso.minutos" type="number" min="0"></label>
+    </div>
   </section>
 
   <section id="calendario">
     <p class="sub">Cola o “endereço secreto em formato iCal” de cada calendário. Vê <code>docs/calendario.md</code>.</p>
     <div id="calendarios"></div>
     <button class="botao sec" id="novoCal">+ Calendário</button>
+  </section>
+
+  <section id="musica">
+    <p class="sub">Controla a coluna Sonos (ou IKEA Symfonisk) pela rede de casa: o que está a tocar (incluindo o Spotify quando toca na coluna), tocar, pausar, mudar de música e volume. Vê <code>docs/musica.md</code>.</p>
+    <div class="campos">
+      <label class="check"><input type="checkbox" id="sonos.ativo"> Ativo</label>
+      <label>Nome que aparece no widget<input id="sonos.nome" placeholder="Música"></label>
+      <label>IP da coluna<input id="sonos.ip" placeholder="192.168.0.50" inputmode="decimal"></label>
+      <label>Atualizar a cada (segundos)<input id="intervalos.sonos_s" type="number" min="1"></label>
+    </div>
   </section>
 
   <section id="cameras">

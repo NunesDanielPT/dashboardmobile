@@ -20,5 +20,17 @@
   };
 
   window.iconeTempo = (k) => `<svg viewBox="0 0 48 48" aria-hidden="true">${ICONES[k] || ICONES.nuvens}</svg>`;
+  // Ícones dos controlos (música e PC)
+  const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  window.ICONES = {
+    play: svg('<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/>'),
+    pausa: svg('<rect x="6" y="5" width="4.5" height="14" rx="1.2"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2"/>'),
+    seguinte: svg('<path d="M5 6.2v11.6a.8.8 0 0 0 1.2.7l8.6-5.8a.8.8 0 0 0 0-1.4L6.2 5.5A.8.8 0 0 0 5 6.2z"/><rect x="16.5" y="5.5" width="2.8" height="13" rx="1"/>'),
+    anterior: svg('<path d="M19 6.2v11.6a.8.8 0 0 1-1.2.7L9.2 12.7a.8.8 0 0 1 0-1.4l8.6-5.8a.8.8 0 0 1 1.2.7z"/><rect x="4.7" y="5.5" width="2.8" height="13" rx="1"/>'),
+    menos: svg('<rect x="5" y="11" width="14" height="2.4" rx="1.2"/>'),
+    mais: svg('<rect x="5" y="11" width="14" height="2.4" rx="1.2"/><rect x="10.8" y="5" width="2.4" height="14" rx="1.2"/>'),
+    ligar: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>',
+    nota: svg('<path d="M9 17.5V6.2l10-2.2v11.3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.3" r="2.5"/>')
+  };
   window.iconeCamara = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3z"/></svg>';
 })();

@@ -6,11 +6,14 @@ Mostra, em páginas que se passam com swipe para o lado:
 
 - **Casa**: relógio, tempo (toca para ver a previsão dos próximos 7 dias), temperatura e humidade da sala, próximos eventos
 - **Servidor**: CPU, RAM, temperatura, rede, discos, stacks do Portainer, uptime e consumo
-- **Gaming**: carga da GPU e do CPU, temperaturas, VRAM e consumo do PC de jogos
+- **Gaming**: carga da GPU e do CPU, temperaturas, VRAM e consumo do PC de jogos, e um botão para **ligar o PC** pela rede (só liga, nunca desliga)
+- **Música**: o que está a tocar na coluna Sonos / IKEA Symfonisk (incluindo o Spotify), com tocar, pausar, mudar de música e volume
 - **Câmaras**: imagem em direto das câmaras de CCTV (toca para ver em ecrã inteiro)
 - **Agenda**: eventos de hoje e de amanhã (Google Calendar, iCloud, Outlook…)
 
-Tudo se configura num **painel de admin** (`/admin`): páginas, widgets e o tamanho de cada um, títulos, fundos animados, cores, IPs, localidade do tempo, calendários, câmaras e intervalos de atualização. Quando carregas em **Guardar**, o telemóvel atualiza sozinho.
+O ecrã é um **mosaico colorido**: os blocos enchem o ecrã todo e as letras crescem com eles. Quando o PC de jogos desliga, o telemóvel pode apagar o ecrã sozinho.
+
+Tudo se configura num **painel de admin** (`/admin`) com um **editor visual**: vês o telemóvel ao vivo, arrastas os blocos, puxas o canto para mudar o tamanho e tocas num bloco para mudar a cor, o título e as opções. Também configuras IPs, localidade do tempo, calendários, câmaras, coluna de música e intervalos. Quando carregas em **Guardar**, o telemóvel atualiza sozinho.
 
 ---
 
@@ -46,6 +49,8 @@ O telemóvel só abre uma página web. Todo o trabalho é feito no servidor.
 | PC de jogos | **LibreHardwareMonitor** com o servidor web ligado | [docs/pc-gaming.md](docs/pc-gaming.md) |
 | Agenda | O link iCal secreto de cada calendário | [docs/calendario.md](docs/calendario.md) |
 | Câmaras | Câmaras com RTSP (ex.: Dahua). O go2rtc já vem na stack | [docs/cameras.md](docs/cameras.md) |
+| Ligar o PC | Wake-on-LAN ativo na BIOS e no Windows, PC ligado por cabo | [docs/ligar-pc.md](docs/ligar-pc.md) |
+| Música | Coluna Sonos ou IKEA Symfonisk na rede de casa | [docs/musica.md](docs/musica.md) |
 | Tempo | Nada: usa o Open-Meteo (grátis, sem chave). Escolhes a localidade no admin | — |
 
 Não precisas de ter tudo pronto para começar: o que ainda não estiver configurado aparece como “por configurar” ou “desligado”.
@@ -57,7 +62,7 @@ Não precisas de ter tudo pronto para começar: o que ainda não estiver configu
 1. **Portainer** → *Stacks* → *Add stack* → *Repository*
    - Repository URL: `https://github.com/NunesDanielPT/dashboardmobile`
    - Compose path: `docker-compose.yml`
-   - Variável de ambiente `ADMIN_PASSWORD` com uma password tua
+   - Variáveis de ambiente `ADMIN_PASSWORD` (password do admin) e `WOL_TOKEN` (um texto qualquer)
 2. *Deploy the stack*.
 3. No computador, abre `http://IP-DO-SERVIDOR:8090/admin` e configura o que quiseres.
 4. No telemóvel, abre `http://IP-DO-SERVIDOR:8090` no Fully Kiosk.
@@ -72,6 +77,7 @@ Os passos ao pormenor estão em [docs/instalacao-servidor.md](docs/instalacao-se
 | 1883 | Mosquitto (MQTT), só se usares o sensor em modo MQTT |
 | 1984 | go2rtc: interface web e vídeo das câmaras |
 | 8554, 8555 | go2rtc: RTSP e WebRTC |
+| 9099 | Ajudante de Wake-on-LAN (só aceita pedidos com o `WOL_TOKEN`) |
 
 ---
 
@@ -79,12 +85,14 @@ Os passos ao pormenor estão em [docs/instalacao-servidor.md](docs/instalacao-se
 
 ```
 dashboardmobile/
-├── docker-compose.yml        stack para o Portainer (dashboard + mosquitto + go2rtc)
+├── docker-compose.yml        stack para o Portainer (dashboard + ajudante WoL + mosquitto + go2rtc)
 ├── Dockerfile
 ├── .env.example              variáveis de ambiente
 ├── servidor/                 backend em Node.js
 │   ├── index.js              servidor web, WebSocket e agendamento das fontes
 │   ├── config.js             configuração (guardada em /dados/config.json)
+│   ├── historico.js          histórico guardado em /dados/historico.json
+│   ├── wol-ajudante.js       ajudante de Wake-on-LAN (corre na rede do servidor)
 │   └── fontes/               uma fonte de dados por ficheiro
 │       ├── sistema.js        CPU, RAM, rede, discos, temperatura, consumo
 │       ├── docker.js         stacks do Portainer
@@ -92,6 +100,8 @@ dashboardmobile/
 │       ├── sala.js           sensor ESP32 (HTTP ou MQTT)
 │       ├── gaming.js         LibreHardwareMonitor
 │       ├── calendario.js     links iCal
+│       ├── sonos.js          coluna Sonos / Symfonisk
+│       ├── wol.js            pacote mágico para ligar o PC
 │       └── cameras.js        regista as câmaras no go2rtc
 ├── publico/                  o que o browser carrega
 │   ├── index.html            dashboard do telemóvel

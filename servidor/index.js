@@ -17,6 +17,8 @@ import * as gaming from './fontes/gaming.js';
 import * as calendario from './fontes/calendario.js';
 import * as cameras from './fontes/cameras.js';
 import * as historico from './historico.js';
+import * as sonos from './fontes/sonos.js';
+import * as wol from './fontes/wol.js';
 
 const PORTA = Number(process.env.PORTA || 3000);
 const PUBLICO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'publico');
@@ -33,6 +35,7 @@ const estado = {
   tempo: historico.ultimo('tempo'),
   sala: historico.ultimo('sala'),
   gaming: { online: false },
+  sonos: { online: false },
   agenda: historico.ultimo('agenda') || { hoje: [], amanha: [], proximos: [] }
 };
 sala.restaurar(estado.sala);
@@ -113,6 +116,21 @@ const atualizar = {
     historico.lembrar('agenda', estado.agenda);
     marcar('agenda', true, `${estado.agenda.proximos.length} eventos nos próximos dias`);
   }),
+  sonos: agendar('sonos', () => I().sonos_s * 1000, async () => {
+    const c = config.obter();
+    if (!c.sonos.ativo) {
+      estado.sonos = { online: false, desativado: true };
+      marcar('sonos', true, 'Desativado no painel de admin');
+      return;
+    }
+    try {
+      estado.sonos = await sonos.recolher(c);
+      marcar('sonos', true, estado.sonos.titulo ? `A tocar: ${estado.sonos.titulo}` : 'Ligado à coluna');
+    } catch (e) {
+      estado.sonos = { online: false };
+      throw new Error(`Coluna sem resposta (${e.message})`);
+    }
+  }),
   cameras: agendar('cameras', () => 10 * 60000, async () => {
     marcar('cameras', true, await cameras.sincronizar(config.obter()));
   })
@@ -158,7 +176,7 @@ app.put('/api/admin/config', async (req, res) => {
     await config.guardar(req.body);
     historico.definirDias(config.obter().historico.dias);
     // Atualiza já as fontes que dependem da configuração
-    atualizar.tempo(); atualizar.agenda(); atualizar.cameras(); atualizar.gaming(); atualizar.servidor(); atualizar.sala();
+    atualizar.tempo(); atualizar.agenda(); atualizar.cameras(); atualizar.gaming(); atualizar.servidor(); atualizar.sala(); atualizar.sonos();
     ligarSala();
     enviarConfig();
     res.json({ ok: true });
@@ -174,6 +192,34 @@ app.get('/api/historico', (req, res) => {
   if (!historico.METRICAS[m]) return res.status(404).json({ erro: 'Métrica desconhecida' });
   const horas = Math.max(1, Math.min(24 * 90, Number(req.query.horas) || 24));
   res.json({ metrica: m, ...historico.METRICAS[m], pontos: historico.serie(m, horas) });
+});
+
+// ---------- ações vindas do telemóvel ----------
+// Ligar o PC de jogos (só liga, nunca desliga). Limitado a um pedido a cada 15 s.
+let ultimoWol = 0;
+app.post('/api/acoes/ligar-pc', async (_req, res) => {
+  if (Date.now() - ultimoWol < 15000) return res.json({ ok: true, mensagem: 'Já foi pedido há pouco' });
+  ultimoWol = Date.now();
+  try {
+    const msg = await wol.ligar(config.obter());
+    marcar('wol', true, msg);
+    res.json({ ok: true, mensagem: msg });
+  } catch (e) {
+    marcar('wol', false, e.message);
+    res.status(400).json({ ok: false, erro: e.message });
+  }
+});
+
+// Controlo da coluna: play, pausa, alternar, seguinte, anterior, volume, mais, menos, mudo
+app.post('/api/sonos/:acao', async (req, res) => {
+  try {
+    await sonos.acao(config.obter(), req.params.acao, req.body?.valor);
+    await atualizar.sonos();
+    for (const ws of wss.clients) enviar(ws, { tipo: 'estado', estado });
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(400).json({ ok: false, erro: e.message });
+  }
 });
 
 app.get('/api/admin/ligacoes', (_req, res) => res.json(ligacoes));

@@ -22,10 +22,18 @@ export const PADRAO = {
     mostrar_sem_stack: false,     // mostrar containers soltos (sem stack) na lista                // vazio = soma todas as placas de rede físicas; ou ex.: 'enp3s0'
     discos: [{ nome: 'Sistema', caminho: '/' }]
   },
-  gaming: { ativo: false, nome: 'PC de jogos', ip: '', porta: 8085 },
+  gaming: {
+    ativo: false, nome: 'PC de jogos', ip: '', porta: 8085,
+    mac: '',                      // para o botão "Ligar o PC" (Wake-on-LAN)
+    broadcast: '192.168.0.255'    // endereço de broadcast da rede de casa
+  },
+  // Apagar o ecrã do telemóvel quando o PC de jogos desliga
+  descanso: { ativo: false, minutos: 1 },
+  // Coluna Sonos / IKEA Symfonisk
+  sonos: { ativo: false, nome: 'Música', ip: '' },
   // De quanto em quanto tempo cada fonte é atualizada
   historico: { dias: 7 },       // quantos dias de histórico guardar
-  intervalos: { servidor_s: 2, stacks_s: 15, gaming_s: 2, sala_s: 30, tempo_min: 15, agenda_min: 10, envio_s: 2 },
+  intervalos: { servidor_s: 2, stacks_s: 15, gaming_s: 2, sala_s: 30, tempo_min: 15, agenda_min: 10, envio_s: 2, sonos_s: 2 },
   calendario: { calendarios: [] },          // [{ nome, url }]
   cameras: {
     go2rtc_interno: 'http://go2rtc:1984',   // como o backend chega ao go2rtc
@@ -56,7 +64,14 @@ export const PADRAO = {
       { tipo: 'pc_temperaturas', x: 3, y: 0, w: 1, h: 1 },
       { tipo: 'pc_vram', x: 0, y: 1, w: 1, h: 1 },
       { tipo: 'pc_consumo', x: 1, y: 1, w: 1, h: 1 },
-      { tipo: 'historico', x: 2, y: 1, w: 2, h: 1, opcao: 'gpu_temp', horas: 6 }
+      { tipo: 'pc_ligar', x: 2, y: 1, w: 1, h: 1 },
+      { tipo: 'historico', x: 3, y: 1, w: 1, h: 1, opcao: 'gpu_temp', horas: 6 }
+    ] },
+    { nome: 'Música', widgets: [
+      { tipo: 'musica', x: 0, y: 0, w: 2, h: 2 },
+      { tipo: 'sala', x: 2, y: 0, w: 1, h: 1 },
+      { tipo: 'tempo', x: 3, y: 0, w: 1, h: 1 },
+      { tipo: 'historico', x: 2, y: 1, w: 2, h: 1, opcao: 'sala_t', horas: 24 }
     ] },
     { nome: 'Câmaras', widgets: [
       { tipo: 'camara', x: 0, y: 0, w: 2, h: 1, opcao: 0 },
@@ -118,7 +133,9 @@ export function publica() {
     sala: { humidade_seca: c.sala.humidade_seca, humidade_alta: c.sala.humidade_alta },
     tempo: { local: c.tempo.local },
     servidor: { nome: c.servidor.nome },
-    gaming: { nome: c.gaming.nome, ativo: c.gaming.ativo },
+    gaming: { nome: c.gaming.nome, ativo: c.gaming.ativo, pode_ligar: !!c.gaming.mac },
+    descanso: c.descanso,
+    sonos: { nome: c.sonos.nome, ativo: c.sonos.ativo },
     cameras: {
       go2rtc_publico: c.cameras.go2rtc_publico,
       lista: c.cameras.lista.map((cam) => ({ nome: cam.nome, id: idCamera(cam.nome) }))

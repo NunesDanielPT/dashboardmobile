@@ -9,7 +9,7 @@
 
   const FUNDOS = [['solido', 'Preto'], ['estrelas', 'Estrelas'], ['aurora', 'Aurora'], ['ondas', 'Ondas'], ['gradiente', 'Gradiente']];
   const HORAS = [[1, '1 hora'], [6, '6 horas'], [12, '12 horas'], [24, '24 horas'], [48, '2 dias'], [168, '7 dias'], [720, '30 dias']];
-  const ROTULOS = { servidor: 'Servidor (/proc e /sys)', stacks: 'Stacks (Docker)', tempo: 'Tempo (Open-Meteo)', sala: 'Sensor da sala (ESP32)', gaming: 'PC de jogos', agenda: 'Calendário', cameras: 'Câmaras (go2rtc)' };
+  const ROTULOS = { servidor: 'Servidor (/proc e /sys)', stacks: 'Stacks (Docker)', tempo: 'Tempo (Open-Meteo)', sala: 'Sensor da sala (ESP32)', gaming: 'PC de jogos', sonos: 'Música (Sonos)', agenda: 'Calendário', cameras: 'Câmaras (go2rtc)', wol: 'Ligar o PC (Wake-on-LAN)' };
   const TITULOS = {};
   document.querySelectorAll('#menu a').forEach((a) => (TITULOS[a.hash.slice(1)] = a.firstChild.textContent.trim()));
 

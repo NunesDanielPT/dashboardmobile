@@ -172,6 +172,39 @@
     if (e.target === p || e.target.closest('[data-fechar]')) fecharTudo();
   }));
 
+  // ---------- descanso: apagar o ecrã quando o PC de jogos desliga ----------
+  // Num browser normal fica tudo preto (num ecrã OLED é quase como desligado).
+  // No Fully Kiosk (com a interface JavaScript ligada) desliga mesmo o ecrã.
+  let pcEstavaLigado = null;
+  let apagarEm = 0;
+  function adormecer() {
+    $('descanso').classList.add('ativo');
+    try { window.fully?.turnScreenOff?.(); } catch { /* sem Fully Kiosk */ }
+  }
+  function acordar(irParaPc) {
+    $('descanso').classList.remove('ativo');
+    try { window.fully?.turnScreenOn?.(); } catch { /* sem Fully Kiosk */ }
+    if (irParaPc) {
+      // vai para a página que tem o botão "Ligar o PC"
+      const i = CONFIG.paginas.findIndex((p) => p.widgets.some((w) => w.tipo === 'pc_ligar'));
+      if (i >= 0) irPara(i, false);
+    }
+  }
+  $('descanso').addEventListener('click', () => acordar(true));
+  function verDescanso() {
+    const D = CONFIG?.descanso;
+    if (!D?.ativo || EDITOR || !ESTADO.gaming) return;
+    const on = !!ESTADO.gaming.online;
+    if (pcEstavaLigado === true && !on) apagarEm = Date.now() + (Number(D.minutos) || 0) * 60000;
+    if (on) {
+      apagarEm = 0;
+      if ($('descanso').classList.contains('ativo')) acordar(false);
+    }
+    if (apagarEm && Date.now() >= apagarEm) { apagarEm = 0; adormecer(); }
+    pcEstavaLigado = on;
+  }
+  setInterval(verDescanso, 5000);
+
   // ---------- editor: arrastar e redimensionar ----------
   if (EDITOR) {
     let acao = null; // { modo: 'mover'|'tamanho', el, i, w, inicio, ... }
@@ -255,7 +288,7 @@
       const m = JSON.parse(e.data);
       // No editor a configuração vem do admin (com as alterações ainda por guardar)
       if (m.tipo === 'config' && !EDITOR) { CONFIG = m.config; aplicarAparencia(); montar(); }
-      if (m.tipo === 'estado') { ESTADO = m.estado; atualizar(); }
+      if (m.tipo === 'estado') { ESTADO = m.estado; atualizar(); verDescanso(); }
     };
     ws.onclose = () => { if (!EDITOR) $('desligado').hidden = false; setTimeout(ligar, 3000); };
   }

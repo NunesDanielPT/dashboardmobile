@@ -27,10 +27,11 @@ docker network create networksv2026
    |---|---|
    | `ADMIN_PASSWORD` | a password que queres para o `/admin` |
    | `DASHBOARD_PORTA` | `8090` (ou outra porta livre) |
+   | `WOL_TOKEN` | um texto qualquer (protege o ajudante que liga o PC) |
 
 5. Carrega em **Deploy the stack**. Da primeira vez demora 1 a 2 minutos porque constrói a imagem.
 
-Ficam a correr três containers: `dashboardmobile`, `dashboardmobile-mosquitto` e `dashboardmobile-go2rtc`.
+Ficam a correr quatro containers: `dashboardmobile`, `dashboardmobile-wol`, `dashboardmobile-mosquitto` e `dashboardmobile-go2rtc`.
 
 ## 2. Confirmar que está a funcionar
 
