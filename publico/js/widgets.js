@@ -211,6 +211,31 @@
       }
     },
 
+    historico: {
+      nome: 'Gráfico de histórico (ex.: sala nas últimas 24 h)',
+      opcao: 'metrica', // o admin mostra a métrica e o número de horas
+      html: () => `<h3 data-c="tit">Histórico</h3><div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="medio" data-c="v">—</span><span class="sub" data-c="mm"></span></div><svg class="grafico" data-c="g"></svg>`,
+      atualizar(el, _E, _C, w) {
+        // O histórico muda devagar: vai buscar ao servidor de minuto a minuto
+        if (el._buscado && Date.now() - el._buscado < 60000) return;
+        el._buscado = Date.now();
+        const horas = w.horas || 24;
+        fetch(`/api/historico?m=${encodeURIComponent(w.opcao || 'sala_t')}&horas=${horas}`)
+          .then((r) => r.json())
+          .then((d) => {
+            if (!d.pontos) return;
+            const fmt = (v) => num(v, d.casas) + d.unidade;
+            const vals = d.pontos.map((p) => p[1]);
+            $(el, '[data-c=tit]').textContent = `${d.nome} · ${horas >= 48 ? horas / 24 + ' dias' : horas + ' h'}`;
+            if (!vals.length) { $(el, '[data-c=mm]').textContent = 'Ainda sem dados guardados'; return; }
+            $(el, '[data-c=v]').textContent = fmt(vals.at(-1));
+            $(el, '[data-c=mm]').textContent = `mín ${fmt(Math.min(...vals))} · máx ${fmt(Math.max(...vals))}`;
+            grafico($(el, '[data-c=g]'), vals.length > 1 ? vals : [vals[0], vals[0]]);
+          })
+          .catch(() => { el._buscado = 0; });
+      }
+    },
+
     camara: {
       nome: 'Câmara',
       opcao: 'camara', // o admin mostra uma lista para escolher qual câmara

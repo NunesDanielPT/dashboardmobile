@@ -16,17 +16,33 @@ import * as sala from './fontes/sala.js';
 import * as gaming from './fontes/gaming.js';
 import * as calendario from './fontes/calendario.js';
 import * as cameras from './fontes/cameras.js';
+import * as historico from './historico.js';
 
 const PORTA = Number(process.env.PORTA || 3000);
 const PUBLICO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'publico');
 
 await config.carregar();
+await historico.carregar();
+historico.definirDias(config.obter().historico.dias);
 
 // ---------- estado partilhado ----------
+// As últimas leituras guardadas aparecem logo, mesmo antes de as fontes responderem
 const estado = {
-  servidor: null, stacks: [], tempo: null, sala: null,
-  gaming: { online: false }, agenda: { hoje: [], amanha: [], proximos: [] }
+  servidor: null,
+  stacks: historico.ultimo('stacks') || [],
+  tempo: historico.ultimo('tempo'),
+  sala: historico.ultimo('sala'),
+  gaming: { online: false },
+  agenda: historico.ultimo('agenda') || { hoje: [], amanha: [], proximos: [] }
 };
+sala.restaurar(estado.sala);
+
+function novaLeituraSala(s) {
+  estado.sala = s;
+  historico.registar('sala_t', s.t);
+  historico.registar('sala_h', s.h);
+  historico.lembrar('sala', s);
+}
 const ligacoes = {}; // estado de cada fonte, para o painel de admin
 
 function marcar(fonte, ok, mensagem) {
@@ -53,16 +69,25 @@ function agendar(fonte, intervaloMs, fn) {
 
 const atualizar = {
   servidor: agendar('servidor', () => I().servidor_s * 1000, async () => {
-    estado.servidor = await sistema.recolher(config.obter());
+    const S = (estado.servidor = await sistema.recolher(config.obter()));
+    historico.registar('srv_cpu', S.cpu);
+    historico.registar('srv_ram', S.ram.pct);
+    historico.registar('srv_temp', S.temperatura);
+    historico.registar('srv_watts', S.watts);
+    historico.registar('rede_desce', S.rede.desce);
+    historico.registar('rede_sobe', S.rede.sobe);
     marcar('servidor', true, 'A ler /proc e /sys do anfitrião');
   }),
   stacks: agendar('stacks', () => I().stacks_s * 1000, async () => {
     const todas = await docker.recolher();
     estado.stacks = config.obter().servidor.mostrar_sem_stack ? todas : todas.filter((s) => s.nome !== '(sem stack)');
+    historico.lembrar('stacks', estado.stacks);
     marcar('stacks', true, `${estado.stacks.length} stacks encontradas`);
   }),
   tempo: agendar('tempo', () => I().tempo_min * 60000, async () => {
     estado.tempo = await tempo.recolher(config.obter());
+    historico.registar('exterior_t', estado.tempo.atual.t);
+    historico.lembrar('tempo', estado.tempo);
     marcar('tempo', true, `Previsão de ${estado.tempo.local} atualizada`);
   }),
   gaming: agendar('gaming', () => I().gaming_s * 1000, async () => {
@@ -74,6 +99,9 @@ const atualizar = {
     }
     try {
       estado.gaming = await gaming.recolher(c);
+      historico.registar('gpu_carga', estado.gaming.gpu_carga);
+      historico.registar('gpu_temp', estado.gaming.gpu_temp);
+      historico.registar('pc_cpu_temp', estado.gaming.cpu_temp);
       marcar('gaming', true, 'A receber dados do LibreHardwareMonitor');
     } catch (e) {
       estado.gaming = { online: false };
@@ -82,6 +110,7 @@ const atualizar = {
   }),
   agenda: agendar('agenda', () => I().agenda_min * 60000, async () => {
     estado.agenda = await calendario.recolher(config.obter());
+    historico.lembrar('agenda', estado.agenda);
     marcar('agenda', true, `${estado.agenda.proximos.length} eventos nos próximos dias`);
   }),
   cameras: agendar('cameras', () => 10 * 60000, async () => {
@@ -92,13 +121,13 @@ const atualizar = {
 // Sensor da sala: em modo http vai buscar ao ESP32; em modo mqtt fica à escuta
 atualizar.sala = agendar('sala', () => I().sala_s * 1000, async () => {
   if (config.obter().sala.modo !== 'http') return;
-  estado.sala = await sala.lerHttp(config.obter());
+  novaLeituraSala(await sala.lerHttp(config.obter()));
   marcar('sala', true, `A ler o ESP32 em ${config.obter().sala.ip}`);
 });
 function ligarSala() {
   sala.ligarMqtt(
     config.obter(),
-    (s, msg) => { estado.sala = s; marcar('sala', true, msg); },
+    (s, msg) => { if (s.quando) novaLeituraSala(s); marcar('sala', true, msg); },
     (msg) => marcar('sala', false, msg)
   );
 }
@@ -127,6 +156,7 @@ app.get('/api/admin/config', (_req, res) => res.json(config.obter()));
 app.put('/api/admin/config', async (req, res) => {
   try {
     await config.guardar(req.body);
+    historico.definirDias(config.obter().historico.dias);
     // Atualiza já as fontes que dependem da configuração
     atualizar.tempo(); atualizar.agenda(); atualizar.cameras(); atualizar.gaming(); atualizar.servidor(); atualizar.sala();
     ligarSala();
@@ -135,6 +165,15 @@ app.put('/api/admin/config', async (req, res) => {
   } catch (e) {
     res.status(400).json({ ok: false, erro: e.message });
   }
+});
+
+// Histórico de uma métrica: /api/historico?m=sala_t&horas=24
+app.get('/api/historico/metricas', (_req, res) => res.json(historico.METRICAS));
+app.get('/api/historico', (req, res) => {
+  const m = String(req.query.m || '');
+  if (!historico.METRICAS[m]) return res.status(404).json({ erro: 'Métrica desconhecida' });
+  const horas = Math.max(1, Math.min(24 * 90, Number(req.query.horas) || 24));
+  res.json({ metrica: m, ...historico.METRICAS[m], pontos: historico.serie(m, horas) });
 });
 
 app.get('/api/admin/ligacoes', (_req, res) => res.json(ligacoes));
@@ -168,6 +207,16 @@ wss.on('connection', (ws) => {
   for (const ws of wss.clients) enviar(ws, { tipo: 'estado', estado });
   setTimeout(difundir, Math.max(1000, I().envio_s * 1000));
 })();
+
+// ---------- gravar o histórico ----------
+setInterval(() => historico.guardar().catch((e) => console.error('[histórico]', e.message)), 60000);
+async function sair(sinal) {
+  console.log(`[dashboard] ${sinal} recebido, a guardar o histórico…`);
+  try { await historico.guardar(); } catch (e) { console.error('[histórico]', e.message); }
+  process.exit(0);
+}
+process.on('SIGTERM', () => sair('SIGTERM'));
+process.on('SIGINT', () => sair('SIGINT'));
 
 servidor.listen(PORTA, () => {
   console.log(`[dashboard] a correr na porta ${PORTA}`);

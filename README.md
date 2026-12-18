@@ -120,6 +120,24 @@ Em Windows ou macOS, os dados do servidor (CPU, RAM…) não aparecem porque nã
 
 ---
 
+## O que fica guardado
+
+Tudo fica no volume `dashboardmobile_dashboard_dados` (pasta `/dados` dentro do container), por isso sobrevive a atualizações, reinícios e falhas de luz:
+
+| Ficheiro | O que tem |
+|---|---|
+| `config.json` | toda a configuração do painel de admin |
+| `historico.json` | média por minuto de cada valor (sala, servidor, rede, PC de jogos, temperatura exterior) durante X dias (7 por omissão, até 90) e as últimas leituras de cada fonte |
+
+O histórico é gravado de minuto a minuto e quando a stack é parada. Para o ver no telemóvel, usa o widget **Gráfico de histórico** (escolhes a métrica e o período no admin).
+
+Para fazer uma cópia de segurança:
+
+**No servidor (ubuntusv2026), terminal:**
+```bash
+docker cp dashboardmobile:/dados ./dashboardmobile-backup
+```
+
 ## Segurança
 
 - O painel de admin pede password (`ADMIN_PASSWORD`). Muda a password padrão `mudaisto`.

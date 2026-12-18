@@ -22,6 +22,13 @@ function registar(d) {
   estado.quando = Date.now();
 }
 
+// Repõe a última leitura guardada (depois de um reinício)
+export function restaurar(s) {
+  if (!s) return;
+  estado.t = s.t; estado.h = s.h; estado.quando = s.quando;
+  estado.historico = Array.isArray(s.historico) ? s.historico.slice(-60) : [];
+}
+
 export async function lerHttp(config) {
   const { ip, porta, caminho } = config.sala;
   if (!ip) throw new Error('Falta o IP do ESP32 no painel de admin');

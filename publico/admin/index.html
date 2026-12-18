@@ -21,7 +21,7 @@
 </header>
 <nav class="menu">
   <a href="#estado">Estado</a><a href="#paginas">Páginas e widgets</a><a href="#aparencia">Aparência</a><a href="#tempo">Tempo</a>
-  <a href="#sala">Sensor da sala</a><a href="#intervalos">Intervalos</a><a href="#servidor">Servidor</a><a href="#gaming">PC de jogos</a><a href="#calendario">Calendário</a><a href="#cameras">Câmaras</a>
+  <a href="#sala">Sensor da sala</a><a href="#intervalos">Intervalos e histórico</a><a href="#servidor">Servidor</a><a href="#gaming">PC de jogos</a><a href="#calendario">Calendário</a><a href="#cameras">Câmaras</a>
 </nav>
 
 <main>
@@ -90,6 +90,11 @@
       <label>Tempo (minutos)<input id="intervalos.tempo_min" type="number" min="1"></label>
       <label>Calendário (minutos)<input id="intervalos.agenda_min" type="number" min="1"></label>
       <label>Envio para o telemóvel (segundos)<input id="intervalos.envio_s" type="number" min="1"></label>
+    </div>
+    <h2 style="margin-top:20px">Histórico</h2>
+    <p class="sub">O dashboard guarda uma média por minuto de cada valor (sala, servidor, PC, rede, temperatura exterior) no volume de dados. Não se perde ao atualizar ou reiniciar.</p>
+    <div class="campos duas">
+      <label>Dias de histórico a guardar (1 a 90)<input id="historico.dias" type="number" min="1" max="90"></label>
     </div>
   </section>
 

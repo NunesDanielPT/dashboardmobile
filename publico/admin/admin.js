@@ -3,6 +3,8 @@
   const $ = (id) => document.getElementById(id);
   const { esc } = window.UTIL;
   let C = null;
+  let METRICAS = {};
+  const HORAS = [[1, '1 hora'], [6, '6 horas'], [12, '12 horas'], [24, '24 horas'], [48, '2 dias'], [168, '7 dias'], [720, '30 dias']];
 
   const FUNDOS = [['aurora', 'Aurora'], ['estrelas', 'Estrelas'], ['ondas', 'Ondas'], ['gradiente', 'Gradiente'], ['solido', 'Sólido']];
   const CORES = ['#7c9cff', '#3ddc97', '#ff7ab6', '#ffb347', '#5ee7ff', '#c39bff', '#ff6b6b', '#e8e8e8'];
@@ -69,6 +71,8 @@
             <select class="tam" data-acao="tam" aria-label="Tamanho">${opcoesTam(w.tamanho)}</select>
             <input class="titulo" data-acao="titulo" value="${esc(w.titulo || '')}" placeholder="Título (opcional)" aria-label="Título do widget">
             ${window.WIDGETS[w.tipo]?.opcao === 'camara' ? `<select data-acao="opcao" aria-label="Qual câmara">${opcoesCam(w.opcao)}</select>` : ''}
+            ${window.WIDGETS[w.tipo]?.opcao === 'metrica' ? `<select data-acao="opcao" data-tipo="texto" aria-label="Métrica">${Object.entries(METRICAS).map(([k, m]) => `<option value="${k}" ${k === w.opcao ? 'selected' : ''}>${esc(m.nome)}</option>`).join('')}</select>
+              <select data-acao="horas" class="tam" aria-label="Período">${HORAS.map(([h, n]) => `<option value="${h}" ${h === (w.horas || 24) ? 'selected' : ''}>${n}</option>`).join('')}</select>` : ''}
             <button class="mini" data-acao="wCima" aria-label="Subir">↑</button>
             <button class="mini" data-acao="wBaixo" aria-label="Descer">↓</button>
             <button class="mini apagar" data-acao="wApagar" aria-label="Remover widget">✕</button>
@@ -99,9 +103,17 @@
     const pi = +el.closest('[data-p]').dataset.p;
     const w = C.paginas[pi].widgets[+el.closest('[data-w]')?.dataset.w];
     if (el.dataset.acao === 'nomePag') C.paginas[pi].nome = el.value;
-    if (el.dataset.acao === 'tipo') { w.tipo = el.value; if (window.WIDGETS[w.tipo].opcao) w.opcao = 0; else delete w.opcao; desenharPaginas(); }
+    if (el.dataset.acao === 'tipo') {
+      w.tipo = el.value;
+      const op = window.WIDGETS[w.tipo].opcao;
+      delete w.opcao; delete w.horas;
+      if (op === 'camara') w.opcao = 0;
+      if (op === 'metrica') { w.opcao = 'sala_t'; w.horas = 24; }
+      desenharPaginas();
+    }
+    if (el.dataset.acao === 'horas') w.horas = Number(el.value);
     if (el.dataset.acao === 'tam') w.tamanho = el.value;
-    if (el.dataset.acao === 'opcao') w.opcao = Number(el.value);
+    if (el.dataset.acao === 'opcao') w.opcao = el.dataset.tipo === 'texto' ? el.value : Number(el.value);
     if (el.dataset.acao === 'titulo') { if (el.value.trim()) w.titulo = el.value; else delete w.titulo; }
   });
   $('novaPagina').onclick = () => { C.paginas.push({ nome: 'Nova página', widgets: [{ tipo: 'relogio', tamanho: '2x2' }] }); desenharPaginas(); };
@@ -191,6 +203,7 @@
   // ---------- arranque ----------
   (async () => {
     C = await (await fetch('/api/admin/config')).json();
+    METRICAS = await (await fetch('/api/historico/metricas')).json().catch(() => ({}));
     document.documentElement.style.setProperty('--ac', C.aparencia.cor);
     ligarCampos();
     desenharAparencia();

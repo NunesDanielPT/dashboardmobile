@@ -24,6 +24,7 @@ export const PADRAO = {
   },
   gaming: { ativo: false, nome: 'PC de jogos', ip: '', porta: 8085 },
   // De quanto em quanto tempo cada fonte é atualizada
+  historico: { dias: 7 },       // quantos dias de histórico guardar
   intervalos: { servidor_s: 2, stacks_s: 15, gaming_s: 2, sala_s: 30, tempo_min: 15, agenda_min: 10, envio_s: 2 },
   calendario: { calendarios: [] },          // [{ nome, url }]
   cameras: {
