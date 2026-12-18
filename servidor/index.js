@@ -140,6 +140,19 @@ const atualizar = {
     if (so) estado.sonos = so;
     marcar('musica', true, `${res.fonte === 'spotify' ? 'Spotify' : 'Sonos'}: ${res.titulo || 'parado'}${res.dispositivo ? ' em ' + res.dispositivo : ''}${erros.length ? ' (' + erros.join(' · ') + ')' : ''}`);
   }),
+  // Estado do botão "Ligar o PC": MAC configurado e ajudante a responder
+  wol: agendar('wol', () => 60000, async () => {
+    const c = config.obter();
+    if (!c.gaming.mac) { marcar('wol', false, 'Falta o endereço MAC em Admin → PC de jogos'); return; }
+    const ultimo = historico.ultimo('wol_ultimo');
+    const quando = ultimo ? ` · último pedido ${new Date(ultimo).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' })}` : '';
+    try {
+      await wol.verificarAjudante();
+      marcar('wol', true, `Pronto a ligar ${c.gaming.mac}${quando}`);
+    } catch (e) {
+      throw new Error(`O ajudante (dashboardmobile-wol) não responde: ${e.message}${quando}`);
+    }
+  }),
   cameras: agendar('cameras', () => 10 * 60000, async () => {
     marcar('cameras', true, await cameras.sincronizar(config.obter()));
   })
@@ -185,7 +198,7 @@ app.put('/api/admin/config', async (req, res) => {
     await config.guardar(req.body);
     historico.definirDias(config.obter().historico.dias);
     // Atualiza já as fontes que dependem da configuração
-    atualizar.tempo(); atualizar.agenda(); atualizar.cameras(); atualizar.gaming(); atualizar.servidor(); atualizar.sala(); atualizar.musica();
+    atualizar.tempo(); atualizar.agenda(); atualizar.cameras(); atualizar.gaming(); atualizar.servidor(); atualizar.sala(); atualizar.musica(); atualizar.wol();
     ligarSala();
     enviarConfig();
     res.json({ ok: true });
@@ -211,7 +224,8 @@ app.post('/api/acoes/ligar-pc', async (_req, res) => {
   ultimoWol = Date.now();
   try {
     const msg = await wol.ligar(config.obter());
-    marcar('wol', true, msg);
+    historico.lembrar('wol_ultimo', Date.now());
+    marcar('wol', true, `${msg} · agora mesmo`);
     res.json({ ok: true, mensagem: msg });
   } catch (e) {
     marcar('wol', false, e.message);

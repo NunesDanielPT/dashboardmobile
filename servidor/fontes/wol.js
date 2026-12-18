@@ -31,6 +31,13 @@ export function enviarDireto(mac, broadcast = '255.255.255.255', porta = 9) {
   });
 }
 
+// Verifica se o ajudante está a responder (para o estado no admin)
+export async function verificarAjudante() {
+  const ajudante = process.env.WOL_AJUDANTE || 'http://host.docker.internal:9099';
+  const r = await fetch(`${ajudante}/saude`, { signal: AbortSignal.timeout(3000) });
+  if (!r.ok) throw new Error(`ajudante respondeu ${r.status}`);
+}
+
 // Pede ao ajudante (na rede do servidor) para enviar o pacote
 export async function ligar(config) {
   const { mac, broadcast } = config.gaming;
