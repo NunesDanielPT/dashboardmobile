@@ -49,7 +49,7 @@ docker logs -f dashboardmobile
 
 ## 3. Atualizar para a versão mais recente
 
-No Portainer → **Stacks** → `dashboardmobile` → **Pull and redeploy**, com **Re-pull image and redeploy** ligado.
+No Portainer → **Stacks** → `dashboardmobile` → **Pull and redeploy**. A imagem do dashboard é sempre construída no servidor a partir do código do GitHub (não existe para descarregar); a opção **Re-pull image** só serve para atualizar as imagens do Mosquitto e do go2rtc.
 
 Também podes ligar a opção **GitOps updates** na stack para o Portainer ir buscar as alterações ao GitHub sozinho.
 
@@ -73,6 +73,7 @@ Para acrescentar um disco no widget **Discos**, vai a **Admin → Servidor** e m
 | Sintoma | O que fazer |
 |---|---|
 | `network networksv2026 declared as external, but could not be found` | Cria a rede (passo inicial). |
+| `pull access denied for dashboardmobile` | Atualiza para a versão mais recente do repositório (o compose já tem `pull_policy: build`). |
 | A porta 8090 ou 1883 já está ocupada | Muda `DASHBOARD_PORTA`; para o 1883, edita o `docker-compose.yml` (ex.: `"1884:1883"`). |
 | “Tempo: fetch failed” no admin | O servidor não tem internet ou o DNS falha. Testa com `docker exec dashboardmobile wget -qO- https://api.open-meteo.com`. |
 | A temperatura do servidor aparece “—” | O kernel não expõe o sensor. **No servidor (ubuntusv2026):** `sudo apt install lm-sensors && sudo sensors-detect`. |

@@ -7,7 +7,7 @@
 services:
   dashboard:
     build: .
-    image: dashboardmobile:latest
+    pull_policy: build        # a imagem é construída aqui a partir do código, nunca descarregada
     container_name: dashboardmobile
     restart: unless-stopped
     environment:
@@ -31,7 +31,7 @@ services:
   # enviar o pacote que liga o PC (o container principal não consegue fazer broadcast)
   wol:
     build: .
-    image: dashboardmobile:latest
+    pull_policy: build
     container_name: dashboardmobile-wol
     restart: unless-stopped
     network_mode: host
