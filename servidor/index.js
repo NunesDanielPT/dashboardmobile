@@ -263,6 +263,8 @@ app.get('/callback', async (req, res) => {
   catch (e) { res.status(400).send('Erro ao ligar o Spotify: ' + e.message); }
 });
 
+app.get('/api/admin/ecra', (_req, res) => res.json(ultimoEcra));
+
 app.get('/api/admin/ligacoes', (_req, res) => res.json(ligacoes));
 
 app.get('/api/admin/procurar-local', async (req, res) => {
@@ -292,7 +294,21 @@ function enviar(ws, msg) {
 function enviarConfig() {
   for (const ws of wss.clients) enviar(ws, { tipo: 'config', config: config.publica() });
 }
-wss.on('connection', (ws) => {
+// O telemóvel diz o tamanho do ecrã (para a pré-visualização do admin ficar igual)
+let ultimoEcra = null;
+wss.on('connection', (ws, req) => {
+  ws.on('message', (dados) => {
+    try {
+      const m = JSON.parse(dados);
+      if (m.tipo === 'ecra' && m.largura > 100 && m.altura > 100) {
+        ultimoEcra = {
+          largura: Math.round(Math.max(m.largura, m.altura)), // guardado sempre deitado
+          altura: Math.round(Math.min(m.largura, m.altura)),
+          app: !!m.app, ip: req.socket.remoteAddress?.replace('::ffff:', ''), quando: Date.now()
+        };
+      }
+    } catch { /* mensagem inválida */ }
+  });
   enviar(ws, { tipo: 'config', config: config.publica() });
   enviar(ws, { tipo: 'estado', estado });
 });

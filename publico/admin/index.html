@@ -78,8 +78,12 @@
       <label>Cor do fundo animado<input type="color" id="aparencia.cor"></label>
       <label>Velocidade da animação do fundo <output id="velOut"></output><input type="range" id="aparencia.velocidade" min="0" max="2" step="0.1"></label>
       <label class="check"><input type="checkbox" id="aparencia.protecao"> Proteção do ecrã OLED (mexe tudo uns píxeis a cada minuto)</label>
-      <div><span class="rot">Tamanho da pré-visualização (o ecrã do telemóvel em píxeis do browser)</span>
-        <div class="linha"><input id="layout.previa_l" type="number" min="300" aria-label="Largura"><span>×</span><input id="layout.previa_a" type="number" min="200" aria-label="Altura"></div>
+      <div><span class="rot">Tamanho do ecrã do telemóvel (para a pré-visualização)</span>
+        <div class="grupo">
+          <span id="ecraDetetado">À espera do telemóvel…</span>
+          <label class="check"><input type="checkbox" id="layout.previa_auto"> Usar o tamanho detetado automaticamente (recomendado)</label>
+          <div class="linha" id="previaManual"><input id="layout.previa_l" type="number" min="300" aria-label="Largura"><span>×</span><input id="layout.previa_a" type="number" min="200" aria-label="Altura"></div>
+        </div>
       </div>
     </div>
   </section>

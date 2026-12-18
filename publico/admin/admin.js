@@ -45,6 +45,7 @@
         definir(el.id, el.type === 'checkbox' ? el.checked : el.type === 'number' || el.type === 'range' ? Number(el.value) : el.value);
         mostrarValores();
         alterado();
+        if (el.id === 'layout.previa_auto') verEcra();
         if (el.id.startsWith('aparencia.') || el.id.startsWith('layout.') || el.id === 'geral.nome') { escalarPrevia(); enviarPrevia(); }
       };
     });
@@ -118,10 +119,25 @@
     for (const p of C.paginas) window.GRELHA.normalizar(p, C.layout.colunas);
   }
 
+  // Tamanho do ecrã que o telemóvel enviou ao servidor
+  let ecra = null;
+  async function verEcra() {
+    try { ecra = await (await fetch('/api/admin/ecra')).json(); } catch { ecra = null; }
+    const auto = C?.layout.previa_auto !== false;
+    $('ecraDetetado').innerHTML = ecra
+      ? `Telemóvel detetado: <b>${ecra.largura} × ${ecra.altura}</b>${ecra.app ? ' (app Android)' : ''} · ${ecra.ip || ''}`
+      : 'Ainda não detetado: abre o dashboard no telemóvel e volta aqui.';
+    $('previaManual').hidden = auto;
+    escalarPrevia();
+  }
+  setInterval(verEcra, 15000);
+
   // A pré-visualização tem o tamanho real do ecrã do telemóvel e é encolhida para caber
   function escalarPrevia() {
     const caixa = $('telemovel');
-    const l = C?.layout.previa_l || 780, a = C?.layout.previa_a || 360;
+    const auto = C?.layout.previa_auto !== false && ecra;
+    const l = auto ? ecra.largura : C?.layout.previa_l || 780;
+    const a = auto ? ecra.altura : C?.layout.previa_a || 360;
     const disponivel = caixa.clientWidth - 28;
     if (disponivel <= 0) return;
     const k = Math.min(1.6, disponivel / l);
@@ -484,7 +500,7 @@
     desenharListas();
     $('localAtual').textContent = C.tempo.local;
     mostrarSecao();
-    escalarPrevia();
+    await verEcra();
     enviarPrevia();
     verLigacoes();
   })();

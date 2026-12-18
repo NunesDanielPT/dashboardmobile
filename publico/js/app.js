@@ -304,9 +304,21 @@
   }
 
   // ---------- ligação ao servidor ----------
+  // Diz ao servidor o tamanho do ecrã, para a pré-visualização do admin ficar igual ao telemóvel
+  let ligacao = null;
+  function enviarEcra(ws = ligacao) {
+    if (ws?.readyState === 1) ws.send(JSON.stringify({ tipo: 'ecra', largura: innerWidth, altura: innerHeight, app: !!window.DashApp }));
+  }
+  let tEcra = 0;
+  addEventListener('resize', () => { clearTimeout(tEcra); tEcra = setTimeout(() => enviarEcra(), 1500); });
+
   function ligar() {
     const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
-    ws.onopen = () => { $('desligado').hidden = true; };
+    ws.onopen = () => {
+      $('desligado').hidden = true;
+      if (!EDITOR) enviarEcra(ws);
+    };
+    ligacao = ws;
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data);
       // No editor a configuração vem do admin (com as alterações ainda por guardar)

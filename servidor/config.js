@@ -45,7 +45,8 @@ export const PADRAO = {
     lista: []                               // [{ nome, rtsp }]
   },
   // Grelha do mosaico: colunas × linhas de cada página
-  layout: { colunas: 4, linhas: 2, previa_l: 780, previa_a: 360 },
+  // previa_auto: a pré-visualização do admin usa o tamanho que o telemóvel envia sozinho
+  layout: { colunas: 4, linhas: 2, previa_auto: true, previa_l: 780, previa_a: 360 },
   // Cada widget: tipo, posição (x, y) e tamanho (w, h) em células; cor e título opcionais
   paginas: [
     { nome: 'Casa', widgets: [
