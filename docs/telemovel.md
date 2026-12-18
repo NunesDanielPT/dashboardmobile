@@ -40,7 +40,3 @@ Depois carrega em **Reload Start URL**.
 - **Ao primeiro toque**, o dashboard passa sozinho para ecrã inteiro. Se sair, toca no ícone de ecrã inteiro no canto inferior esquerdo.
 - Para abrir **sempre** sem barras, instala-o como app: no Chrome, três pontos → **Adicionar ao ecrã principal** (ou **Instalar app**). Depois abre-o pelo ícone “Dashboard” no ecrã principal.
 - Se o ecrã ficar baixo (com as barras visíveis), a disposição encolhe para caber tudo.
-
-## Sem o Fully Kiosk (resumo antigo)
-
-Também funciona no Chrome: abre o endereço, toca nos três pontos → **Adicionar ao ecrã principal**. Fica como uma app em ecrã inteiro, mas não liga sozinho quando o telemóvel arranca.
