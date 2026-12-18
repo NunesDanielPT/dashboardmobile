@@ -59,8 +59,6 @@
     el.className = `w ${def.classe ? def.classe(w, CONFIG) : ''} ${clicavel && !EDITOR ? 'clicavel' : ''}`;
     el.style.setProperty('--cor', window.corDoBloco(w, def, CONFIG.aparencia, i + pi * 3));
     // conteúdo do bloco: tamanho das letras, alinhamento e o que se mostra
-    if (c.num) el.style.setProperty('--e-num', c.num);
-    if (c.txt) el.style.setProperty('--e-txt', c.txt);
     if (c.h && c.h !== 'esq') el.classList.add('h-' + c.h);
     if (c.v && c.v !== 'auto') el.classList.add('v-' + c.v);
     if (c.titulo === false) el.classList.add('sem-titulo');
@@ -148,6 +146,14 @@
     if (!CONFIG) return;
     for (const m of montados) {
       try { m.def.atualizar(m.el, ESTADO, CONFIG, m.w); } catch (e) { console.warn(m.w.tipo, e); }
+      // Tamanho de cada parte (definido no admin)
+      const tam = m.w.conteudo?.tam;
+      if (tam && m.def.partes) {
+        for (const [i, [, sel]] of m.def.partes.entries()) {
+          const v = tam[i];
+          if (v && v !== 1) m.el.querySelectorAll(sel).forEach((x) => { if (x.style.zoom !== String(v)) x.style.zoom = v; });
+        }
+      }
       // Título personalizado (definido no admin)
       if (m.w.titulo) {
         const t = m.el.querySelector('.rot, .etiqueta');

@@ -74,6 +74,7 @@
 
   window.WIDGETS = {
     relogio: {
+      partes: [['Data', '[data-c=data]'], ['Hora', '.relogio'], ['Saudação', '[data-c=ola]']],
       nome: 'Relógio e data (toca para o globo)', cor: '#2563eb', w: 2, h: 2, clicavel: 'relogio',
       html: () => `<div class="rot" data-c="data"></div><div class="relogio" data-c="hora">--:--</div><div class="sec" data-c="ola"></div>`,
       atualizar(el, _E, C) {
@@ -87,6 +88,7 @@
     },
 
     tempo: {
+      partes: [['Localidade', '.rot'], ['Ícone', '.icone'], ['Temperatura', '.valor'], ['Descrição', '.sec'], ['Previsão', '.previsao']],
       nome: 'Tempo (toca para a previsão)', cor: '#0284c7', w: 1, h: 1, clicavel: 'tempo',
       html: () => `<div class="topo"><span class="rot" data-c="local">Tempo</span><span class="icone" data-c="ic"></span></div>
         <div class="fundo"><div class="valor" data-c="t">—</div><div class="sec" data-c="txt">A carregar…</div></div>
@@ -106,6 +108,7 @@
     },
 
     sala: {
+      partes: [['Título', '.rot'], ['Temperatura', '.valor'], ['Humidade', '.sec']],
       nome: 'Sala: temperatura e humidade', cor: '#ea580c', w: 1, h: 1,
       html: () => `<svg class="fundoGrafico" data-c="g"></svg><div class="rot">Sala</div><div class="fundo"><div class="valor" data-c="t">—</div><div class="sec" data-c="h">À espera do sensor…</div></div>`,
       atualizar(el, E, C) {
@@ -121,6 +124,7 @@
     },
 
     proximos: {
+      partes: [['Título', '.rot'], ['Dia e hora', '.destaque .quando'], ['Nome do evento', '.destaque .tit'], ['Calendário', '.destaque small'], ['Cartões (blocos largos)', '.evC']],
       nome: 'Próximos eventos (toca para o mês)', cor: '#7c3aed', w: 2, h: 1, clicavel: 'agenda',
       html: () => `<div class="rot">Próximo na agenda</div><div class="agenda" data-c="l"></div>`,
       atualizar(el, E) {
@@ -130,6 +134,7 @@
     },
 
     agenda_hoje: {
+      partes: [['Título', '.rot'], ['Hora', '.destaque .quando'], ['Nome do evento', '.destaque .tit'], ['Calendário', '.destaque small'], ['Cartões (blocos largos)', '.evC']],
       nome: 'Agenda de hoje', cor: '#7c3aed', w: 2, h: 2, clicavel: 'agenda',
       html: () => `<div class="rot">Hoje</div><div class="agenda" data-c="l"></div>`,
       atualizar(el, E) {
@@ -139,6 +144,7 @@
     },
 
     agenda_amanha: {
+      partes: [['Título', '.rot'], ['Hora', '.destaque .quando'], ['Nome do evento', '.destaque .tit'], ['Calendário', '.destaque small'], ['Cartões (blocos largos)', '.evC']],
       nome: 'Agenda de amanhã', cor: '#9333ea', w: 2, h: 2, clicavel: 'agenda',
       html: () => `<div class="rot">Amanhã</div><div class="agenda" data-c="l"></div>`,
       atualizar(el, E) {
@@ -148,6 +154,7 @@
     },
 
     servidor: {
+      partes: [['Título', '.rot'], ['Anéis', '.anel']],
       nome: 'Servidor: CPU, RAM e temperatura', cor: '#16a34a', w: 2, h: 1,
       html: (_w, C) => `<div class="rot">${esc(C.servidor?.nome || 'Servidor')}</div><div class="aneis" data-c="a"></div>`,
       atualizar(el, E) {
@@ -159,6 +166,7 @@
     },
 
     rede: {
+      partes: [['Título', '.rot'], ['Velocidade', '.valor'], ['Texto', '.sec']],
       nome: 'Servidor: rede', cor: '#0d9488', w: 1, h: 1,
       html: () => `<svg class="fundoGrafico" data-c="g"></svg><div class="rot">Rede</div><div class="fundo"><div class="valor m" data-c="d">—</div><div class="sec" data-c="s"></div></div>`,
       atualizar(el, E) {
@@ -171,6 +179,7 @@
     },
 
     discos: {
+      partes: [['Título', '.rot'], ['Discos', '.disco']],
       nome: 'Servidor: discos', cor: '#4f46e5', w: 1, h: 1,
       html: () => `<div class="rot">Discos</div><div class="discos" data-c="l"></div>`,
       atualizar(el, E) {
@@ -183,6 +192,7 @@
     },
 
     stacks: {
+      partes: [['Título', '.rot'], ['Stacks', '.chips li']],
       nome: 'Servidor: stacks do Portainer', cor: '#334155', w: 2, h: 1,
       html: () => `<div class="rot" data-c="r">Stacks</div><ul class="chips" data-c="l"></ul>`,
       atualizar(el, E) {
@@ -195,6 +205,7 @@
     },
 
     servidor_info: {
+      partes: [['Título', '.rot'], ['Tempo ligado', '.valor'], ['Consumo e temperatura', '.sec']],
       nome: 'Servidor: uptime e consumo', cor: '#4d7c0f', w: 1, h: 1,
       html: () => `<div class="rot">Ligado há</div><div class="fundo"><div class="valor" data-c="u">—</div><div class="sec" data-c="x"></div></div>`,
       atualizar(el, E) {
@@ -210,6 +221,7 @@
     },
 
     pc_aneis: {
+      partes: [['Título', '.rot'], ['Anéis', '.anel']],
       nome: 'PC de jogos: GPU, CPU e VRAM', cor: '#dc2626', w: 2, h: 1,
       html: (_w, C) => `<div class="rot" data-c="n">${esc(C.gaming?.nome || 'PC de jogos')}</div><div class="corpo aneis"></div>`,
       atualizar(el, E, C) {
@@ -222,6 +234,7 @@
     },
 
     pc_carga: {
+      partes: [['Título', '.rot'], ['Percentagem', '.valor']],
       nome: 'PC de jogos: carga da GPU (gráfico)', cor: '#e11d48', w: 1, h: 1,
       html: () => `<svg class="fundoGrafico" data-c="g"></svg><div class="rot">Carga da GPU</div><div class="corpo fundo"><div class="valor" data-c="v">—</div></div>`,
       atualizar(el, E) {
@@ -234,6 +247,7 @@
     },
 
     pc_temperaturas: {
+      partes: [['Título', '.rot'], ['Nomes', '.temps span'], ['Valores', '.temps b']],
       nome: 'PC de jogos: temperaturas', cor: '#c2410c', w: 1, h: 1,
       html: () => `<div class="rot">Temperaturas</div><div class="corpo temps"></div>`,
       atualizar(el, E) {
@@ -245,6 +259,7 @@
     },
 
     pc_vram: {
+      partes: [['Título', '.rot'], ['Valor', '.valor'], ['Barra', '.barra'], ['Texto', '.sec']],
       nome: 'PC de jogos: VRAM', cor: '#9333ea', w: 1, h: 1,
       html: () => `<div class="rot">VRAM</div><div class="corpo fundo"></div>`,
       atualizar(el, E) {
@@ -256,6 +271,7 @@
     },
 
     pc_consumo: {
+      partes: [['Título', '.rot'], ['Valor', '.valor']],
       nome: 'PC de jogos: consumo da GPU', cor: '#b45309', w: 1, h: 1,
       html: () => `<div class="rot">Consumo da GPU</div><div class="corpo fundo"></div>`,
       atualizar(el, E) {
@@ -266,6 +282,7 @@
     },
 
     historico: {
+      partes: [['Título', '.rot'], ['Valor atual', '.valor'], ['Mínimo e máximo', '.sec']],
       nome: 'Gráfico de histórico', cor: '#0369a1', w: 2, h: 1, opcao: 'metrica',
       html: () => `<svg class="fundoGrafico alto" data-c="g"></svg><div class="rot" data-c="tit">Histórico</div><div class="fundo"><div class="valor" data-c="v">—</div><div class="sec" data-c="mm"></div></div>`,
       atualizar(el, _E, _C, w) {
@@ -290,42 +307,51 @@
     },
 
     pc_ligar: {
-      nome: 'PC de jogos: botão para ligar', cor: '#16a34a', w: 1, h: 1,
+      partes: [['Título', '.rot'], ['Botão', '.power'], ['Estado', '.powerEstado'], ['Texto', '.sec']],
+      nome: 'PC de jogos: botão para ligar', cor: '#1e293b', w: 1, h: 1,
       html: (_w, C) => `<div class="rot">${esc(C.gaming?.nome || 'PC de jogos')}</div>
-        <div class="fundo"><button class="botaoLigar" data-c="b" type="button">${ICONES.ligar}<span>Ligar o PC</span></button><div class="sec" data-c="s"></div></div>`,
+        <div class="powerZona"><button class="power" data-c="b" type="button" aria-label="Ligar o PC">${ICONES.ligar}</button></div>
+        <div class="powerTexto"><div class="powerEstado" data-c="e">—</div><div class="sec" data-c="s"></div></div>`,
       atualizar(el, E, C) {
-        const b = $(el, '[data-c=b]'), s = $(el, '[data-c=s]');
+        const b = $(el, '[data-c=b]'), s = $(el, '[data-c=s]'), est = $(el, '[data-c=e]');
         if (!b._ligado) {
           b._ligado = true;
           b.addEventListener('click', async (e) => {
             e.stopPropagation();
             if (el._online || el._aLigar) return;
             el._aLigar = Date.now();
-            b.querySelector('span').textContent = 'A ligar…';
+            el._erro = '';
+            el.classList.add('aLigar');
+            est.textContent = 'A ligar…';
+            s.textContent = 'Demora uns 30 segundos';
             try {
               const r = await fetch('/api/acoes/ligar-pc', { method: 'POST' });
               if (!r.ok) throw new Error((await r.json()).erro);
             } catch (err) {
               el._aLigar = 0;
-              s.textContent = 'Erro: ' + err.message;
+              el._erro = err.message;
             }
           });
         }
-        const online = E.gaming?.online;
-        el._online = !!online;
+        const online = !!E.gaming?.online;
+        el._online = online;
         if (online) el._aLigar = 0;
         const aLigar = el._aLigar && Date.now() - el._aLigar < 180000;
-        if (!aLigar && el._aLigar) el._aLigar = 0;
-        el.classList.toggle('ligado', !!online);
-        b.disabled = !!online || !!aLigar || !C.gaming?.pode_ligar;
-        b.querySelector('span').textContent = online ? 'Ligado' : aLigar ? 'A ligar…' : 'Ligar o PC';
-        if (!s.textContent.startsWith('Erro')) {
-          s.textContent = online ? 'Está a funcionar' : !C.gaming?.pode_ligar ? 'Falta o endereço MAC no admin' : aLigar ? 'Demora cerca de 30 s a arrancar' : 'Só liga, nunca desliga';
-        }
+        if (!aLigar) el._aLigar = 0;
+        el.classList.toggle('ligado', online);
+        el.classList.toggle('aLigar', !!aLigar);
+        b.disabled = online || !!aLigar || !C.gaming?.pode_ligar;
+        b.setAttribute('aria-label', online ? 'O PC está ligado' : 'Ligar o PC');
+        est.textContent = online ? 'Ligado' : aLigar ? 'A ligar…' : 'Desligado';
+        s.textContent = el._erro ? 'Erro: ' + el._erro
+          : online ? 'Está a funcionar'
+          : !C.gaming?.pode_ligar ? 'Falta o MAC no admin'
+          : aLigar ? 'Demora uns 30 segundos' : 'Toca no botão para ligar';
       }
     },
 
     musica: {
+      partes: [['Título', '.rot'], ['Capa', '.capa'], ['Nome da música', '.tituloFaixa'], ['Artista', '.faixa .sec'], ['Botões', '.controlos'], ['Volume', '.volume']],
       nome: 'Música (Spotify / coluna Sonos)', cor: '#15803d', w: 2, h: 1, classe: () => 'musica',
       html: (_w, C) => `<div class="capaFundo" data-c="bg"></div>
         <div class="capa" data-c="capa">${ICONES.nota}</div>
@@ -383,6 +409,7 @@
     },
 
     camara: {
+      partes: [['Nome da câmara', '.etiqueta, .rot']],
       nome: 'Câmara', cor: '#111827', w: 2, h: 1, opcao: 'camara', clicavel: 'camara',
       html: (w, C) => {
         const cam = C.cameras?.lista?.[w.opcao ?? 0];

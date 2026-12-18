@@ -244,8 +244,8 @@
         `<button data-cor="${c}" class="${c === cor ? 'ativo' : ''}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('')}
         <button class="padrao" data-cor="">Cor do tema</button><input type="color" data-campo="corLivre" value="${cor}" aria-label="Outra cor" style="grid-column:span 4;width:100%"></div></div>
       <div class="conteudo3"><span class="rot" style="margin:0">Conteúdo do bloco</span>
-        <label>Tamanho do número principal <output>${pct(c.num)}%</output><input type="range" min="0.5" max="2" step="0.05" value="${c.num || 1}" data-conteudo="num"></label>
-        <label>Tamanho do texto <output>${pct(c.txt)}%</output><input type="range" min="0.5" max="2" step="0.05" value="${c.txt || 1}" data-conteudo="txt"></label>
+        ${(def.partes || [['Título', '.rot'], ['Número principal', '.valor'], ['Texto', '.sec']]).map(([nome], i) =>
+          `<label>Tamanho: ${esc(nome)} <output>${pct(c.tam?.[i])}%</output><input type="range" min="0.3" max="2.5" step="0.05" value="${c.tam?.[i] || 1}" data-tam="${i}"></label>`).join('')}
         <div><span class="rot">Alinhar na horizontal</span>${seg('h', [['esq', 'Esquerda'], ['centro', 'Centro'], ['dir', 'Direita']], c.h || 'esq')}</div>
         <div><span class="rot">Alinhar na vertical</span>${seg('v', [['auto', 'Normal'], ['topo', 'Cima'], ['meio', 'Meio'], ['fundo', 'Baixo']], c.v || 'auto')}</div>
         <label class="check"><input type="checkbox" data-conteudo="titulo" ${c.titulo === false ? '' : 'checked'}> Mostrar o título</label>
@@ -332,6 +332,14 @@
   });
   $('painel').addEventListener('input', (e) => {
     const w = W()[sel];
+    const ti = e.target.dataset.tam;
+    if (w && ti !== undefined) {
+      const v = Number(e.target.value);
+      w.conteudo = { ...(w.conteudo || {}), tam: { ...(w.conteudo?.tam || {}), [ti]: v } };
+      e.target.previousElementSibling.textContent = Math.round(v * 100) + '%';
+      alterado(); enviarPrevia();
+      return;
+    }
     const k = e.target.dataset.conteudo;
     if (w && k) {
       const v = e.target.type === 'checkbox' ? e.target.checked : Number(e.target.value);
