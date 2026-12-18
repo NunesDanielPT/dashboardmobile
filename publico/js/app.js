@@ -146,14 +146,7 @@
     if (!CONFIG) return;
     for (const m of montados) {
       try { m.def.atualizar(m.el, ESTADO, CONFIG, m.w); } catch (e) { console.warn(m.w.tipo, e); }
-      // Tamanho de cada parte (definido no admin)
-      const tam = m.w.conteudo?.tam;
-      if (tam && m.def.partes) {
-        for (const [i, [, sel]] of m.def.partes.entries()) {
-          const v = tam[i];
-          if (v && v !== 1) m.el.querySelectorAll(sel).forEach((x) => { if (x.style.zoom !== String(v)) x.style.zoom = v; });
-        }
-      }
+      ajustar(m);
       // Título personalizado (definido no admin)
       if (m.w.titulo) {
         const t = m.el.querySelector('.rot, .etiqueta');
@@ -162,6 +155,54 @@
     }
   }
   setInterval(atualizar, 1000); // o relógio mexe mesmo entre mensagens do servidor
+
+  // ---------- encaixar o conteúdo ----------
+  // Aplica o tamanho escolhido para cada parte e, se não couber no bloco,
+  // encolhe todas as partes na mesma proporção até caber (nada desaparece).
+  function transborda(el, partes) {
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    const baixo = r.bottom - parseFloat(cs.paddingBottom) * 0.5 + 1;
+    const direita = r.right - parseFloat(cs.paddingRight) * 0.5 + 1;
+    // cada parte tem de caber inteira (também dentro de listas que cortam o que sobra)
+    for (const [, sel] of partes) {
+      for (const x of el.querySelectorAll(sel)) {
+        if (!x.offsetParent) continue;
+        const s = getComputedStyle(x);
+        if (s.position === 'absolute') continue;
+        const xr = x.getBoundingClientRect();
+        if (xr.right > direita || (xr.bottom > baixo && !x.closest('.agendaLista, .chips'))) return true;
+        if (s.textOverflow !== 'ellipsis' && x.scrollWidth > x.clientWidth + 2) return true;
+        // texto cortado em altura (ex.: título limitado a 3 linhas)
+        if (s.overflow === 'hidden' && s.textOverflow !== 'ellipsis' && x.scrollHeight > x.clientHeight + 2) return true;
+      }
+    }
+    for (const c of el.children) {
+      const s = getComputedStyle(c);
+      if (s.position === 'absolute' || s.display === 'none') continue;
+      const cr = c.getBoundingClientRect();
+      if (cr.bottom > baixo || cr.right > direita) return true;
+      if (s.overflow === 'visible' && (c.scrollHeight > c.clientHeight + 2 || (s.textOverflow !== 'ellipsis' && c.scrollWidth > c.clientWidth + 2))) return true;
+    }
+    return false;
+  }
+  function ajustar(m) {
+    const partes = m.def.partes;
+    if (!partes?.length || !m.el.isConnected) return;
+    const tam = m.w.conteudo?.tam || {};
+    // só recalcula quando o texto, o tamanho do bloco ou as escolhas mudam
+    const assinatura = `${m.el.textContent.length}|${m.el.clientWidth}x${m.el.clientHeight}|${JSON.stringify(tam)}`;
+    if (m.assinatura === assinatura) return;
+    m.assinatura = assinatura;
+    const aplicar = (f) => partes.forEach(([, sel], i) => {
+      const v = Math.round((tam[i] || 1) * f * 1000) / 1000;
+      m.el.querySelectorAll(sel).forEach((x) => { x.style.zoom = v === 1 ? '' : String(v); });
+    });
+    let f = 1;
+    aplicar(f);
+    for (let k = 0; k < 16 && transborda(m.el, partes); k++) { f *= 0.9; aplicar(f); }
+  }
+  addEventListener('resize', () => { for (const m of montados) m.assinatura = ''; });
 
   // ---------- pop-ups ----------
   function abrir(qual, w) {
@@ -313,7 +354,7 @@
   // Diz ao servidor o tamanho do ecrã, para a pré-visualização do admin ficar igual ao telemóvel
   let ligacao = null;
   function enviarEcra(ws = ligacao) {
-    if (ws?.readyState === 1) ws.send(JSON.stringify({ tipo: 'ecra', largura: innerWidth, altura: innerHeight, app: !!window.DashApp }));
+    if (ws?.readyState === 1) ws.send(JSON.stringify({ tipo: 'ecra', largura: innerWidth, altura: innerHeight, densidade: devicePixelRatio || 1, app: !!window.DashApp }));
   }
   let tEcra = 0;
   addEventListener('resize', () => { clearTimeout(tEcra); tEcra = setTimeout(() => enviarEcra(), 1500); });

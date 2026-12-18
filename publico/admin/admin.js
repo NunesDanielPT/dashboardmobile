@@ -125,7 +125,7 @@
     try { ecra = await (await fetch('/api/admin/ecra')).json(); } catch { ecra = null; }
     const auto = C?.layout.previa_auto !== false;
     $('ecraDetetado').innerHTML = ecra
-      ? `Telemóvel detetado: <b>${ecra.largura} × ${ecra.altura}</b>${ecra.app ? ' (app Android)' : ''} · ${ecra.ip || ''}`
+      ? `Telemóvel detetado: <b>${ecra.largura} × ${ecra.altura}</b> píxeis do browser${ecra.densidade > 1 ? ` (ecrã real ≈ ${Math.round(ecra.largura * ecra.densidade)} × ${Math.round(ecra.altura * ecra.densidade)}, densidade ${String(Math.round(ecra.densidade * 100) / 100).replace('.', ',')})` : ''}${ecra.app ? ' · app Android' : ''} · ${ecra.ip || ''}`
       : 'Ainda não detetado: abre o dashboard no telemóvel e volta aqui.';
     $('previaManual').hidden = auto;
     escalarPrevia();

@@ -304,6 +304,7 @@ wss.on('connection', (ws, req) => {
         ultimoEcra = {
           largura: Math.round(Math.max(m.largura, m.altura)), // guardado sempre deitado
           altura: Math.round(Math.min(m.largura, m.altura)),
+          densidade: Number(m.densidade) || 1,
           app: !!m.app, ip: req.socket.remoteAddress?.replace('::ffff:', ''), quando: Date.now()
         };
       }
