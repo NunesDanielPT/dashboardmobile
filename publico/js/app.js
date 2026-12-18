@@ -21,6 +21,13 @@
     Object.assign(window.APARENCIA, A);
     const r = document.documentElement.style;
     r.setProperty('--espaco', (A.espaco ?? 8) + 'px');
+    r.setProperty('--fundo', A.base || '#0a0a10');
+    // tema: letra e estilo dos blocos
+    window.carregarFonte(A.fonte || 'Sora');
+    r.setProperty('--fonte', `'${A.fonte || 'Sora'}'`);
+    const html = document.documentElement;
+    html.className = html.className.replace(/\bestilo-\S+/g, '').trim();
+    html.classList.add('estilo-' + (A.estilo || 'solido'));
     r.setProperty('--cantos', (A.cantos ?? 16) + 'px');
     r.setProperty('--cols', L().colunas);
     r.setProperty('--linhas', L().linhas);
@@ -29,6 +36,7 @@
   // Proteção contra marcas no ecrã OLED: mexe tudo uns píxeis a cada minuto
   setInterval(() => {
     const on = CONFIG?.aparencia?.protecao && !EDITOR;
+    if (!CONFIG) return;
     $('deslocar').style.transform = on ? `translate(${Math.round(Math.random() * 6 - 3)}px,${Math.round(Math.random() * 6 - 3)}px)` : '';
   }, 60000);
 
@@ -43,10 +51,18 @@
   function bloco(w, i, pi) {
     const def = window.WIDGETS[w.tipo];
     if (!def) return null;
+    const c = w.conteudo || {};
     const el = document.createElement('div');
     const clicavel = def.clicavel && (!def.classe || !def.classe(w, CONFIG).includes('semCam'));
     el.className = `w ${def.classe ? def.classe(w, CONFIG) : ''} ${clicavel && !EDITOR ? 'clicavel' : ''}`;
-    el.style.setProperty('--cor', w.cor || def.cor);
+    el.style.setProperty('--cor', window.corDoBloco(w, def, CONFIG.aparencia, i + pi * 3));
+    // conteúdo do bloco: tamanho das letras, alinhamento e o que se mostra
+    if (c.num) el.style.setProperty('--e-num', c.num);
+    if (c.txt) el.style.setProperty('--e-txt', c.txt);
+    if (c.h && c.h !== 'esq') el.classList.add('h-' + c.h);
+    if (c.v && c.v !== 'auto') el.classList.add('v-' + c.v);
+    if (c.titulo === false) el.classList.add('sem-titulo');
+    if (c.grafico === false) el.classList.add('sem-grafico');
     el.style.setProperty('--ww', w.w);
     el.style.setProperty('--wh', w.h);
     el.style.gridColumn = `${w.x + 1} / span ${w.w}`;

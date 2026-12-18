@@ -7,7 +7,6 @@
   let METRICAS = {};
   let sujo = false;
 
-  const FUNDOS = [['solido', 'Preto'], ['estrelas', 'Estrelas'], ['aurora', 'Aurora'], ['ondas', 'Ondas'], ['gradiente', 'Gradiente']];
   const HORAS = [[1, '1 hora'], [6, '6 horas'], [12, '12 horas'], [24, '24 horas'], [48, '2 dias'], [168, '7 dias'], [720, '30 dias']];
   const ROTULOS = { servidor: 'Servidor (/proc e /sys)', stacks: 'Stacks (Docker)', tempo: 'Tempo (Open-Meteo)', sala: 'Sensor da sala (ESP32)', gaming: 'PC de jogos', sonos: 'Música (Sonos)', agenda: 'Calendário', cameras: 'Câmaras (go2rtc)', wol: 'Ligar o PC (Wake-on-LAN)' };
   const TITULOS = {};
@@ -58,12 +57,44 @@
   }
 
   // ---------- aparência ----------
+  // Pré-visualização em miniatura de cada tema
+  function estiloMini(t, cor) {
+    if (t.estilo === 'contorno') return `background:transparent;border:2px solid ${cor};box-shadow:0 0 8px ${cor}`;
+    if (t.estilo === 'vidro') return `background:${cor}44;border:1px solid #ffffff33`;
+    if (t.estilo === 'minimal') return `background:#141418;border-left:3px solid ${cor}`;
+    if (t.estilo === 'gradiente') return `background:linear-gradient(140deg,${cor},#00000088)`;
+    return `background:${cor}`;
+  }
+  function desenharTemas() {
+    for (const t of Object.values(window.TEMAS)) window.carregarFonte(t.fonte);
+    $('temas').innerHTML = Object.entries(window.TEMAS).map(([k, t]) => {
+      const p = t.paleta.length ? t.paleta : ['#2563eb', '#ea580c', '#16a34a'];
+      return `<button class="tema ${C.aparencia.tema === k ? 'ativo' : ''}" data-tema="${k}" style="--base:${t.base};${t.estilo === 'claro' && t.base > '#8' ? 'color:#17171c' : ''}">
+        <span class="mini3">${[0, 1, 2].map((i) => `<i style="${estiloMini(t, p[i % p.length])}"></i>`).join('')}</span>
+        <b style="font-family:'${t.fonte}'">${esc(t.nome)}</b></button>`;
+    }).join('');
+  }
+  $('temas').onclick = (e) => {
+    const k = e.target.closest('[data-tema]')?.dataset.tema;
+    if (!k) return;
+    const t = window.TEMAS[k];
+    Object.assign(C.aparencia, { tema: k, fonte: t.fonte, estilo: t.estilo, fundo: t.fundo, base: t.base, paleta: [...t.paleta], cantos: t.cantos, espaco: t.espaco, cor: t.cor });
+    if ($('temaTirarCores').checked) for (const p of C.paginas) for (const w of p.widgets) delete w.cor;
+    ligarCampos(); desenharAparencia(); desenharPainel(); alterado(); enviarPrevia();
+    aviso(`Tema “${t.nome}” aplicado. Vê no Ecrã e carrega em Guardar.`);
+  };
+
   function desenharAparencia() {
-    $('fundos').innerHTML = FUNDOS.map(([k, n]) => `<button data-k="${k}" class="${C.aparencia.fundo === k ? 'ativo' : ''}">${n}</button>`).join('');
+    desenharTemas();
+    $('selFonte').innerHTML = Object.keys(window.FONTES).map((f) => `<option ${f === (C.aparencia.fonte || 'Sora') ? 'selected' : ''}>${f}</option>`).join('');
+    $('selEstilo').innerHTML = window.ESTILOS.map(([k, n]) => `<option value="${k}" ${k === (C.aparencia.estilo || 'solido') ? 'selected' : ''}>${n}</option>`).join('');
+    $('fundos').innerHTML = window.FUNDOS.map(([k, n]) => `<button data-k="${k}" class="${C.aparencia.fundo === k ? 'ativo' : ''}">${n}</button>`).join('');
     const opc = (max, sel) => Array.from({ length: max }, (_, i) => `<option ${i + 1 === sel ? 'selected' : ''}>${i + 1}</option>`).join('');
     $('layoutCols').innerHTML = opc(8, C.layout.colunas);
     $('layoutLinhas').innerHTML = opc(5, C.layout.linhas);
   }
+  $('selFonte').onchange = (e) => { C.aparencia.fonte = e.target.value; alterado(); enviarPrevia(); };
+  $('selEstilo').onchange = (e) => { C.aparencia.estilo = e.target.value; alterado(); enviarPrevia(); };
   $('fundos').onclick = (e) => { const k = e.target.closest('button')?.dataset.k; if (k) { C.aparencia.fundo = k; desenharAparencia(); alterado(); enviarPrevia(); } };
   $('layoutCols').onchange = (e) => { C.layout.colunas = +e.target.value; normalizarTudo(); alterado(); enviarPrevia(); desenharPainel(); };
   $('layoutLinhas').onchange = (e) => { C.layout.linhas = +e.target.value; alterado(); enviarPrevia(); };
@@ -169,7 +200,10 @@
       return;
     }
     const def = window.WIDGETS[w.tipo];
-    const cor = w.cor || def.cor;
+    const cor = window.corDoBloco(w, def, C.aparencia, sel + pagina * 3);
+    const c = w.conteudo || {};
+    const seg = (campo, opcoes, atual) => `<div class="opcoes" data-seg="${campo}">${opcoes.map(([v, n]) => `<button data-v="${v}" class="${String(atual) === String(v) ? 'ativo' : ''}">${n}</button>`).join('')}</div>`;
+    const pct = (v) => Math.round((v || 1) * 100);
     const { colunas, linhas } = C.layout;
     let opcao = '';
     if (def.opcao === 'camara') {
@@ -187,7 +221,16 @@
       ${opcao}
       <div><span class="rot">Cor</span><div class="cores">${window.CORES_MOSAICO.map((c) =>
         `<button data-cor="${c}" class="${c === cor ? 'ativo' : ''}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('')}
-        <button class="padrao" data-cor="">Cor padrão</button><input type="color" data-campo="corLivre" value="${cor}" aria-label="Outra cor" style="grid-column:span 4;width:100%"></div></div>
+        <button class="padrao" data-cor="">Cor do tema</button><input type="color" data-campo="corLivre" value="${cor}" aria-label="Outra cor" style="grid-column:span 4;width:100%"></div></div>
+      <div class="conteudo3"><span class="rot" style="margin:0">Conteúdo do bloco</span>
+        <label>Tamanho do número principal <output>${pct(c.num)}%</output><input type="range" min="0.5" max="2" step="0.05" value="${c.num || 1}" data-conteudo="num"></label>
+        <label>Tamanho do texto <output>${pct(c.txt)}%</output><input type="range" min="0.5" max="2" step="0.05" value="${c.txt || 1}" data-conteudo="txt"></label>
+        <div><span class="rot">Alinhar na horizontal</span>${seg('h', [['esq', 'Esquerda'], ['centro', 'Centro'], ['dir', 'Direita']], c.h || 'esq')}</div>
+        <div><span class="rot">Alinhar na vertical</span>${seg('v', [['auto', 'Normal'], ['topo', 'Cima'], ['meio', 'Meio'], ['fundo', 'Baixo']], c.v || 'auto')}</div>
+        <label class="check"><input type="checkbox" data-conteudo="titulo" ${c.titulo === false ? '' : 'checked'}> Mostrar o título</label>
+        <label class="check"><input type="checkbox" data-conteudo="grafico" ${c.grafico === false ? '' : 'checked'}> Mostrar o gráfico (quando há)</label>
+        <button class="mini" data-acao="reporConteudo">Repor como estava</button>
+      </div>
       <div><span class="rot">Tamanho (colunas × linhas)</span><div class="tamanho">
         <select data-campo="w" aria-label="Largura">${Array.from({ length: colunas }, (_, i) => `<option ${i + 1 === w.w ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>
         <select data-campo="h" aria-label="Altura">${Array.from({ length: linhas }, (_, i) => `<option ${i + 1 === w.h ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></div></div>
@@ -230,6 +273,12 @@
       alterado(); desenharPainel(); enviarPrevia();
     }
     if (b.dataset.acao === 'fechar') { sel = -1; desenharPainel(); enviarPrevia(); }
+    const seg = b.closest('[data-seg]');
+    if (seg && w) {
+      w.conteudo = { ...(w.conteudo || {}), [seg.dataset.seg]: b.dataset.v };
+      alterado(); desenharPainel(); enviarPrevia();
+    }
+    if (b.dataset.acao === 'reporConteudo' && w) { delete w.conteudo; alterado(); desenharPainel(); enviarPrevia(); }
     if (b.dataset.acao === 'remover') { W().splice(sel, 1); sel = -1; alterado(); desenharPainel(); enviarPrevia(); }
     if (b.dataset.acao === 'duplicar' && w) {
       const l = window.GRELHA.primeiroLivre(W(), w.w, w.h, C.layout.colunas);
@@ -240,7 +289,7 @@
   });
   $('painel').addEventListener('change', (e) => {
     const el = e.target, w = W()[sel];
-    if (!w || !el.dataset.campo) return;
+    if (!w || !el.dataset.campo) return; // os campos de conteúdo são tratados no 'input'
     const c = el.dataset.campo;
     if (c === 'tipo') {
       const def = window.WIDGETS[el.value];
@@ -262,6 +311,14 @@
   });
   $('painel').addEventListener('input', (e) => {
     const w = W()[sel];
+    const k = e.target.dataset.conteudo;
+    if (w && k) {
+      const v = e.target.type === 'checkbox' ? e.target.checked : Number(e.target.value);
+      w.conteudo = { ...(w.conteudo || {}), [k]: v };
+      if (e.target.type === 'range') e.target.previousElementSibling.textContent = Math.round(v * 100) + '%';
+      alterado(); enviarPrevia();
+      return;
+    }
     if (!w || e.target.dataset.campo !== 'titulo') return;
     if (e.target.value.trim()) w.titulo = e.target.value; else delete w.titulo;
     alterado(); enviarPrevia();

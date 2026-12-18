@@ -3,13 +3,15 @@
   const cv = document.getElementById('fundo');
   const cx = cv.getContext('2d');
   let W, H, DPR, estrelas = [];
-  window.APARENCIA = { fundo: 'aurora', cor: '#7c9cff', velocidade: 1 };
+  window.APARENCIA = { fundo: 'solido', cor: '#7c9cff', velocidade: 1, base: '#0a0a10' };
+  let colunasMatrix = [];
 
   function medir() {
     DPR = Math.min(devicePixelRatio || 1, 2);
     W = cv.width = innerWidth * DPR;
     H = cv.height = innerHeight * DPR;
     estrelas = Array.from({ length: 180 }, () => ({ x: Math.random() * W, y: Math.random() * H, z: Math.random() * 0.8 + 0.2, f: Math.random() * 6.28 }));
+    colunasMatrix = Array.from({ length: Math.ceil(W / (16 * DPR)) }, () => Math.random() * H);
   }
   addEventListener('resize', medir);
   medir();
@@ -27,7 +29,34 @@
     cx.globalCompositeOperation = 'source-over';
 
     if (A.fundo === 'solido') {
-      cx.fillStyle = '#0a0a10'; cx.fillRect(0, 0, W, H);
+      cx.fillStyle = A.base || '#0a0a10'; cx.fillRect(0, 0, W, H);
+    } else if (A.fundo === 'grelha') {
+      // grelha em perspetiva tipo synthwave, com um sol
+      const hz = H * 0.52;
+      const ceu = cx.createLinearGradient(0, 0, 0, hz);
+      ceu.addColorStop(0, A.base || '#12021f'); ceu.addColorStop(1, `rgba(${r},${g},${b},.35)`);
+      cx.fillStyle = ceu; cx.fillRect(0, 0, W, hz);
+      cx.fillStyle = A.base || '#12021f'; cx.fillRect(0, hz, W, H - hz);
+      const sol = cx.createLinearGradient(0, hz - H * 0.32, 0, hz);
+      sol.addColorStop(0, '#facc15'); sol.addColorStop(1, `rgb(${r},${g},${b})`);
+      cx.fillStyle = sol; cx.beginPath(); cx.arc(W / 2, hz, H * 0.26, Math.PI, 0); cx.fill();
+      cx.strokeStyle = `rgba(${r},${g},${b},.75)`; cx.lineWidth = 1.5 * DPR;
+      for (let i = -12; i <= 12; i++) { cx.beginPath(); cx.moveTo(W / 2 + i * W * 0.02, hz); cx.lineTo(W / 2 + i * W * 0.16, H); cx.stroke(); }
+      const passo = (t * 0.35) % 1;
+      for (let k = 0; k < 14; k++) {
+        const d = (k + passo) / 14, y = hz + (H - hz) * d * d;
+        cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke();
+      }
+    } else if (A.fundo === 'matrix') {
+      // letras a cair, a apagar devagar o que ficou para trás
+      cx.fillStyle = 'rgba(0,0,0,.08)'; cx.fillRect(0, 0, W, H);
+      const tam = 16 * DPR;
+      cx.font = `${tam}px monospace`;
+      cx.fillStyle = `rgb(${r},${g},${b})`;
+      colunasMatrix.forEach((y, i) => {
+        cx.fillText(String.fromCharCode(0x30a0 + Math.random() * 96), i * tam, y);
+        colunasMatrix[i] = y > H && Math.random() > 0.975 ? 0 : y + tam * dt * 6 * A.velocidade;
+      });
     } else if (A.fundo === 'gradiente') {
       const h = (t * 8) % 360, gr = cx.createLinearGradient(0, 0, W, H);
       gr.addColorStop(0, `hsl(${h},70%,18%)`); gr.addColorStop(1, `hsl(${(h + 70) % 360},70%,10%)`);

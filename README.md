@@ -11,7 +11,7 @@ Mostra, em páginas que se passam com swipe para o lado:
 - **Câmaras**: imagem em direto das câmaras de CCTV (toca para ver em ecrã inteiro)
 - **Agenda**: eventos de hoje e de amanhã (Google Calendar, iCloud, Outlook…)
 
-O ecrã é um **mosaico colorido**: os blocos enchem o ecrã todo e as letras crescem com eles. Quando o PC de jogos desliga, o telemóvel pode apagar o ecrã sozinho.
+O ecrã é um **mosaico**: os blocos enchem o ecrã todo e as letras crescem com eles. Há **11 temas** (Mosaico, Vidro aurora, Néon espacial, StandBy, Pastel, Terminal retro, Pôr do sol, Oceano, Synthwave, Claro, Cyberpunk), cada um com a sua letra, estilo de blocos, cores e fundo animado, e em cada bloco podes mudar o tamanho das letras, o alinhamento e o que se mostra. Quando o PC de jogos desliga, o telemóvel pode apagar o ecrã sozinho.
 
 Tudo se configura num **painel de admin** (`/admin`) com um **editor visual**: vês o telemóvel ao vivo, arrastas os blocos, puxas o canto para mudar o tamanho e tocas num bloco para mudar a cor, o título e as opções. Também configuras IPs, localidade do tempo, calendários, câmaras, coluna de música e intervalos. Quando carregas em **Guardar**, o telemóvel atualiza sozinho.
 

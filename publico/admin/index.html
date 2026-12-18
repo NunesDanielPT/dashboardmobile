@@ -56,14 +56,23 @@
   </section>
 
   <section id="aparencia">
+    <h3 style="margin-top:0">Temas</h3>
+    <p class="sub">Um tema muda a letra, o estilo dos blocos, as cores e o fundo de uma vez. Depois podes afinar tudo nas opções por baixo.</p>
+    <div class="temas" id="temas"></div>
+    <label class="check" style="margin:4px 0 18px"><input type="checkbox" id="temaTirarCores"> Ao escolher um tema, tirar as cores que escolhi bloco a bloco (para usar as cores do tema)</label>
+    <h3>Afinar</h3>
     <div class="campos">
+      <label>Letra<select id="selFonte"></select></label>
+      <label>Estilo dos blocos<select id="selEstilo"></select></label>
+      <label>Cor de fundo (entre os blocos)<input type="color" id="aparencia.base"></label>
       <label>O teu nome (para a saudação)<input id="geral.nome"></label>
       <div><span class="rot">Grelha de cada página (colunas × linhas)</span>
         <div class="linha"><select id="layoutCols" aria-label="Colunas"></select><span>×</span><select id="layoutLinhas" aria-label="Linhas"></select></div>
       </div>
       <label>Espaço entre blocos <output id="espOut"></output><input type="range" id="aparencia.espaco" min="0" max="20" step="1"></label>
       <label>Cantos arredondados <output id="canOut"></output><input type="range" id="aparencia.cantos" min="0" max="32" step="1"></label>
-      <div><span class="rot">Fundo (aparece entre os blocos)</span><div class="opcoes" id="fundos"></div></div>
+      <div><span class="rot">Fundo animado (aparece entre os blocos)</span><div class="opcoes" id="fundos"></div></div>
+      <label>Cor do fundo animado<input type="color" id="aparencia.cor"></label>
       <label>Velocidade da animação do fundo <output id="velOut"></output><input type="range" id="aparencia.velocidade" min="0" max="2" step="0.1"></label>
       <label class="check"><input type="checkbox" id="aparencia.protecao"> Proteção do ecrã OLED (mexe tudo uns píxeis a cada minuto)</label>
       <div><span class="rot">Tamanho da pré-visualização (o ecrã do telemóvel em píxeis do browser)</span>
@@ -185,6 +194,7 @@
 <div id="aviso" role="status"></div>
 
 <script src="/js/icones.js"></script>
+<script src="/js/temas.js"></script>
 <script src="/js/grelha.js"></script>
 <script src="/js/widgets.js"></script>
 <script src="/admin/admin.js"></script>

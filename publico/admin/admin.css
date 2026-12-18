@@ -85,6 +85,17 @@ label.check{display:flex;align-items:center;gap:10px;color:var(--ink)}
 .acoesW{display:flex;gap:8px;flex-wrap:wrap}
 .acoesW .mini{flex:1}
 
+/* temas */
+.temas{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;max-width:980px}
+.tema{font:inherit;color:#fff;text-align:start;border:2px solid transparent;border-radius:14px;padding:10px;cursor:pointer;display:grid;gap:8px;background:var(--base)}
+.tema.ativo{border-color:#fff}
+.tema .mini3{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:28px 28px;gap:4px}
+.tema .mini3 i{border-radius:6px;display:block}
+.tema .mini3 i:first-child{grid-row:span 2}
+.tema b{font-size:16px;font-weight:500;line-height:1.1}
+.conteudo3{display:grid;gap:12px;padding:12px;border:1px dashed var(--linha);border-radius:12px}
+.conteudo3 .opcoes button{min-height:38px;padding:0 10px;font-size:13px}
+
 /* estado */
 .ligacoes{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
 .lig{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--cartao);font-size:14px}
