@@ -221,80 +221,106 @@
     }
     return false;
   }
+  // ---------- partes de um bloco ----------
+  // O elemento de cada parte: o próprio, ou (se o seletor apanha vários, como os cartões
+  // da agenda) o "pai" comum a todos.
+  function alvoDe(el, sel) {
+    const xs = [...el.querySelectorAll(sel)];
+    if (!xs.length) return null;
+    if (xs.length === 1) return xs[0];
+    let a = xs[0].parentElement;
+    while (a && a !== el && !xs.every((x) => a.contains(x))) a = a.parentElement;
+    return a && a !== el ? a : xs[0];
+  }
+  const ehLivre = (m) => !!m.w.conteudo?.caixas && Object.keys(m.w.conteudo.caixas).length > 0;
+
   function ajustar(m) {
     const partes = m.def.partes;
     if (!partes?.length || !m.el.isConnected) return;
     const tam = m.w.conteudo?.tam || {};
     // só recalcula quando o texto, o tamanho do bloco ou as escolhas mudam
-    const assinatura = `${m.el.textContent.length}|${m.el.clientWidth}x${m.el.clientHeight}|${JSON.stringify(m.w.conteudo || {})}`;
+    const assinatura = `${m.el.textContent.length}|${m.el.clientWidth}x${m.el.clientHeight}|${JSON.stringify(m.w.conteudo || {})}|${m.el.classList.contains('selecionado')}`;
     if (m.assinatura === assinatura) return;
     m.assinatura = assinatura;
-    // Primeiro encolhem as partes que não foram aumentadas; só depois, se preciso, todas
-    let fOutras = 1, f = 1;
     const c = m.w.conteudo || {};
-    const pos = c.pos || {}, oculto = c.oculto || {};
-    // camadas: a primeira da lista fica à frente
+    const oculto = c.oculto || {};
     const ordem = Array.isArray(c.ordem) ? c.ordem : null;
     const zDe = (i) => (ordem && ordem.includes(i) ? 50 - ordem.indexOf(i) : 0);
+    if (ehLivre(m)) encaixarLivre(m, partes, c, oculto, zDe);
+    else encaixarAuto(m, partes, tam, oculto, zDe);
+    if (EDITOR) desenharMolduras(m, partes, zDe);
+  }
+
+  // Modo livre (camadas): cada parte tem a sua caixa dentro do bloco (posição e tamanho em
+  // fração do bloco). O conteúdo cresce ou encolhe até encher a caixa. As caixas podem sobrepor-se.
+  function encaixarLivre(m, partes, c, oculto, zDe) {
+    const el = m.el;
+    el.classList.add('livre');
+    const W = el.clientWidth, H = el.clientHeight;
+    const hAl = c.h === 'centro' ? 'center' : c.h === 'dir' ? 'right' : 'left';
+    const vAl = c.v === 'topo' ? 0 : c.v === 'fundo' ? 1 : 0.5;
+    partes.forEach(([, sel], i) => {
+      const x = alvoDe(el, sel);
+      if (!x) return;
+      // quem a contém deixa de a prender: a posição passa a ser em relação ao bloco
+      for (let a = x.parentElement; a && a !== el; a = a.parentElement) {
+        Object.assign(a.style, { position: 'static', overflow: 'visible', containerType: 'normal', contain: 'none', transform: 'none', filter: a.classList.contains('capaFundo') ? '' : 'none' });
+      }
+      if (getComputedStyle(x).display === 'none') return;
+      const b = c.caixas[i] || [0.05, 0.05, 0.9, 0.3];
+      // pequena folga para o texto nunca tocar na borda da caixa
+      const bw = Math.max(4, b[2] * W * 0.97), bh = Math.max(4, b[3] * H * 0.97);
+      Object.assign(x.style, {
+        position: 'absolute', left: b[0] * W + 'px', top: b[1] * H + 'px', margin: '0', zoom: '', translate: '',
+        maxWidth: 'none', maxHeight: 'none', minWidth: '0', flex: 'none', boxSizing: 'border-box', transformOrigin: '0 0',
+        textAlign: hAl, justifyContent: hAl === 'left' ? 'flex-start' : hAl === 'right' ? 'flex-end' : 'center',
+        overflow: 'visible', textOverflow: 'clip', visibility: oculto[i] ? 'hidden' : '', zIndex: String(zDe(i) || 1)
+      });
+      // procura o maior aumento em que o conteúdo cabe na caixa (largura e altura)
+      const cabe = (k) => {
+        x.style.width = bw / k + 'px';
+        x.style.height = 'auto';
+        const h = x.offsetHeight;
+        if (h * k > bh + 0.5) return false;
+        for (const d of [x, ...x.querySelectorAll('*')]) {
+          if (d.scrollWidth > d.clientWidth + 1 && d.clientWidth > 0 && getComputedStyle(d).overflowX !== 'visible') return false;
+        }
+        return x.scrollWidth <= x.clientWidth + 1;
+      };
+      x.style.transform = 'none';
+      x.style.width = bw + 'px'; x.style.height = 'auto';
+      const imagem = !x.textContent.trim() && (x.classList.contains('capa') || getComputedStyle(x).backgroundImage !== 'none');
+      if (imagem || (x.offsetHeight < 2 && !x.textContent.trim())) {
+        // parte sem texto (capa do álbum, imagem): ocupa a caixa toda
+        Object.assign(x.style, { width: bw + 'px', height: bh + 'px', transform: 'none' });
+        return;
+      }
+      let lo = 0.05, hi = 12;
+      for (let k = 0; k < 16; k++) { const mid = (lo + hi) / 2; if (cabe(mid)) lo = mid; else hi = mid; }
+      const k = lo;
+      x.style.width = bw / k + 'px'; x.style.height = 'auto';
+      const dy = (bh - x.offsetHeight * k) * vAl;
+      x.style.transform = `translate(0px, ${dy}px) scale(${k})`;
+    });
+  }
+
+  // Modo automático: as partes ficam pela ordem normal; aplica o tamanho escolhido para cada
+  // uma e, se não couber, encolhe até caber (nada desaparece).
+  function encaixarAuto(m, partes, tam, oculto, zDe) {
+    let fOutras = 1, f = 1;
     const aplicar = () => partes.forEach(([, sel], i) => {
       const base = tam[i] || 1;
       const v = Math.round(base * (base <= 1 ? fOutras : 1) * f * 1000) / 1000;
-      const [dx, dy] = pos[i] || [0, 0];
       m.el.querySelectorAll(sel).forEach((x) => {
         x.style.zoom = v === 1 ? '' : String(v);
         // um elemento que ocupa a largura toda não pode ficar mais largo do que o bloco ao ser aumentado
         x.style.maxWidth = v > 1 && !getComputedStyle(x).display.startsWith('inline') ? `calc(100% / ${v})` : '';
-        if (EDITOR) x.dataset.parte = i;
         x.style.visibility = oculto[i] ? 'hidden' : '';
-        // posição livre: deslocamento em relação ao sítio normal (em fração do bloco)
-        x._v = v;
-        x._desl = [dx * m.el.clientWidth, dy * m.el.clientHeight];
-        x.style.translate = dx || dy ? `${x._desl[0] / v}px ${x._desl[1] / v}px` : '';
         const z = zDe(i);
-        // uma parte mudada de sítio fica só com a largura do que mostra, para poder andar para os lados
-        x.style.width = (dx || dy) && !getComputedStyle(x).display.startsWith('inline') ? 'fit-content' : '';
-        if (dx || dy) x.dataset.movida = ''; else delete x.dataset.movida;
-        if (z || dx || dy) {
-          if (getComputedStyle(x).position === 'static') x.style.position = 'relative';
-          x.style.zIndex = String(z || 1);
-          // quem a contém não pode cortá-la (exceto listas, que cortam o que sobra)
-          if (dx || dy) for (let a = x.parentElement; a && a !== m.el; a = a.parentElement) {
-            if (!a.matches('.agenda, .agendaLista, .chips')) a.style.overflow = 'visible';
-          }
-        } else {
-          x.style.zIndex = '';
-        }
+        if (z && getComputedStyle(x).position === 'static') x.style.position = 'relative';
+        x.style.zIndex = z ? String(z) : '';
       });
     });
-    // uma parte mudada de sítio nunca sai do bloco: se passar da borda, volta para dentro
-    const prender = () => {
-      const R0 = m.el.getBoundingClientRect(), cs = getComputedStyle(m.el);
-      // os mesmos limites que o encaixe automático usa (meia margem de cada lado)
-      const R = { left: R0.left + parseFloat(cs.paddingLeft) * 0.5, right: R0.right - parseFloat(cs.paddingRight) * 0.5 - 1,
-        top: R0.top + parseFloat(cs.paddingTop) * 0.5, bottom: R0.bottom - parseFloat(cs.paddingBottom) * 0.5 - 1 };
-      R.width = R.right - R.left; R.height = R.bottom - R.top;
-      const folga = 0;
-      partes.forEach(([, sel], i) => {
-        if (!pos[i]) return;
-        m.el.querySelectorAll(sel).forEach((x) => {
-          if (!x.offsetParent && getComputedStyle(x).position !== 'fixed') return;
-          const q = medir(x, m.el);
-          let [ex, ey] = x._desl;
-          if (q.width <= R.width - 2 * folga) {
-            if (q.left < R.left + folga) ex += R.left + folga - q.left;
-            else if (q.right > R.right - folga) ex -= q.right - (R.right - folga);
-          } else ex += R.left + folga - q.left;
-          if (q.height <= R.height - 2 * folga) {
-            if (q.top < R.top + folga) ey += R.top + folga - q.top;
-            else if (q.bottom > R.bottom - folga) ey -= q.bottom - (R.bottom - folga);
-          } else ey += R.top + folga - q.top;
-          if (ex !== x._desl[0] || ey !== x._desl[1]) {
-            x._desl = [ex, ey];
-            x.style.translate = `${ex / x._v}px ${ey / x._v}px`;
-          }
-        });
-      });
-    };
     // reserva o espaço do ícone flutuante (tempo) com o tamanho que ele tem agora
     const icone = m.el.querySelector(':scope > .icone');
     const topo = m.el.querySelector(':scope > .topo');
@@ -304,14 +330,62 @@
       topo.style.paddingLeft = topo.style.paddingRight = '';
       topo.style[lado] = Math.round(medir(icone, m.el).width * 0.85) + 'px';
     };
-    const aplicarOriginal = aplicar;
-    const aplicarTudo = () => { aplicarOriginal(); reservar(); prender(); };
+    const aplicarTudo = () => { aplicar(); reservar(); };
     aplicarTudo();
     const aumentou = Object.values(tam).some((v) => v > 1);
     // as partes onde não se mexeu encolhem no máximo até ~60%, para continuarem legíveis
     for (let k = 0; aumentou && k < 4 && transborda(m.el, partes); k++) { fOutras *= 0.88; aplicarTudo(); }
     for (let k = 0; k < 16 && transborda(m.el, partes); k++) { f *= 0.9; aplicarTudo(); }
   }
+
+  // Editor: uma moldura por cima de cada parte do bloco selecionado, para a mover e
+  // (pelo canto) mudar o tamanho
+  function desenharMolduras(m, partes, zDe) {
+    m.el.querySelector(':scope > .molduras')?.remove();
+    if (!m.el.classList.contains('selecionado')) return;
+    const caixa = document.createElement('div');
+    caixa.className = 'molduras';
+    const R = m.el.getBoundingClientRect();
+    partes.forEach(([, sel], i) => {
+      const x = alvoDe(m.el, sel);
+      if (!x || !x.offsetParent && getComputedStyle(x).position !== 'fixed') return;
+      if (getComputedStyle(x).display === 'none') return;
+      const caixas = m.w.conteudo?.caixas;
+      let b;
+      if (caixas && caixas[i]) b = caixas[i];
+      else {
+        const q = medir(x, m.el);
+        if (q.width < 1 || q.height < 1) return;
+        b = [(q.left - R.left) / R.width, (q.top - R.top) / R.height, q.width / R.width, q.height / R.height];
+      }
+      const d = document.createElement('div');
+      d.className = 'molduraParte';
+      d.dataset.parte = i;
+      d.title = partes[i][0];
+      Object.assign(d.style, { left: b[0] * 100 + '%', top: b[1] * 100 + '%', width: b[2] * 100 + '%', height: b[3] * 100 + '%', zIndex: String((zDe(i) || 1) + 1) });
+      d.dataset.nome = partes[i][0];
+      d.innerHTML = '<span class="cantoParte"></span>';
+      caixa.appendChild(d);
+    });
+    m.el.appendChild(caixa);
+  }
+  // as caixas de todas as partes tal como estão agora (para entrar no modo livre sem nada saltar)
+  function caixasAtuais(m) {
+    const R = m.el.getBoundingClientRect();
+    const r3 = (v) => Math.round(v * 1000) / 1000;
+    const out = {};
+    m.def.partes.forEach(([, sel], i) => {
+      const x = alvoDe(m.el, sel);
+      if (!x || getComputedStyle(x).display === 'none') return;
+      const q = medir(x, m.el);
+      if (q.width < 1 || q.height < 1) return;
+      const l = Math.max(0, (q.left - R.left) / R.width), t = Math.max(0, (q.top - R.top) / R.height);
+      out[i] = [r3(l), r3(t), r3(Math.min(1 - l, q.width / R.width)), r3(Math.min(1 - t, q.height / R.height))];
+    });
+    return out;
+  }
+  // quando a letra do tema acaba de carregar, as medidas mudam: volta a encaixar tudo
+  document.fonts?.addEventListener?.('loadingdone', () => { for (const m of montados) { m.assinatura = ''; ajustar(m); } });
   addEventListener('resize', () => { for (const m of montados) m.assinatura = ''; if (EDITOR) pag.scrollLeft = 0; });
 
   // ---------- pop-ups ----------
@@ -405,20 +479,19 @@
       const pi = +el.dataset.p, i = +el.dataset.i;
       const w = CONFIG.paginas[pi].widgets[i];
       const grelha = el.parentElement;
-      // bloco selecionado: arrastar uma parte (camada) lá dentro
-      if (el.classList.contains('selecionado') && !e.target.closest('.pega')) {
-        let alvo = null;
-        for (let a = e.target; a && a !== el; a = a.parentElement) if (a.dataset?.parte !== undefined) { alvo = a; break; }
-        if (alvo) {
-          const k = +alvo.dataset.parte;
-          const m = montados.find((x) => x.el === el);
-          const p0 = (w.conteudo?.pos || {})[k] || [0, 0];
-          acao = { modo: 'parte', el, i, pi, m, k, x0: e.clientX, y0: e.clientY, p0, p: p0, mexeu: false };
-          el.setPointerCapture(e.pointerId);
-          alvo.classList.add('aMexer');
-          acao.alvo = alvo;
-          return;
-        }
+      // bloco selecionado: mover uma parte pela moldura ou mudar o tamanho pelo canto
+      const moldura = e.target.closest('.molduraParte');
+      if (moldura && el.classList.contains('selecionado')) {
+        const k = +moldura.dataset.parte;
+        const m = montados.find((x) => x.el === el);
+        // primeira vez: passa o bloco para o modo livre com as caixas tal como estão agora
+        if (!ehLivre(m)) m.w.conteudo = { ...(m.w.conteudo || {}), caixas: caixasAtuais(m) };
+        const caixas = { ...m.w.conteudo.caixas };
+        if (!caixas[k]) caixas[k] = [0.05, 0.05, 0.9, 0.3];
+        m.w.conteudo = { ...m.w.conteudo, caixas };
+        acao = { modo: e.target.closest('.cantoParte') ? 'parteTamanho' : 'parteMover', el, i, pi, m, k, x0: e.clientX, y0: e.clientY, b0: caixas[k], mexeu: false };
+        el.setPointerCapture(e.pointerId);
+        return;
       }
       const c = celula(grelha, e.clientX, e.clientY);
       acao = {
@@ -432,13 +505,20 @@
 
     pag.addEventListener('pointermove', (e) => {
       if (!acao) return;
-      if (acao.modo === 'parte') {
-        const { el, m, k } = acao;
-        const lim = (v) => Math.max(-1, Math.min(1, Math.round(v * 1000) / 1000));
-        const p = [lim(acao.p0[0] + (e.clientX - acao.x0) / el.clientWidth), lim(acao.p0[1] + (e.clientY - acao.y0) / el.clientHeight)];
+      if (acao.modo === 'parteMover' || acao.modo === 'parteTamanho') {
+        const { el, m, k, b0 } = acao;
+        const r3 = (v) => Math.round(v * 1000) / 1000;
+        const dx = (e.clientX - acao.x0) / el.clientWidth, dy = (e.clientY - acao.y0) / el.clientHeight;
         if (Math.abs(e.clientX - acao.x0) + Math.abs(e.clientY - acao.y0) > 3) acao.mexeu = true;
-        acao.p = p;
-        m.w.conteudo = { ...(m.w.conteudo || {}), pos: { ...(m.w.conteudo?.pos || {}), [k]: p } };
+        let [x, y, w, h] = b0;
+        if (acao.modo === 'parteMover') {
+          x = Math.max(0, Math.min(1 - w, x + dx));
+          y = Math.max(0, Math.min(1 - h, y + dy));
+        } else {
+          w = Math.max(0.05, Math.min(1 - x, w + dx));
+          h = Math.max(0.05, Math.min(1 - y, h + dy));
+        }
+        m.w.conteudo = { ...m.w.conteudo, caixas: { ...m.w.conteudo.caixas, [k]: [r3(x), r3(y), r3(w), r3(h)] } };
         m.assinatura = '';
         ajustar(m);
         return;
@@ -463,13 +543,10 @@
 
     const largar = () => {
       if (!acao) return;
-      if (acao.modo === 'parte') {
-        const { i, k, mexeu, alvo } = acao;
-        // guarda o sítio onde a parte ficou de facto (já presa dentro do bloco)
-        const p = mexeu ? [Math.round(alvo._desl[0] / acao.el.clientWidth * 1000) / 1000, Math.round(alvo._desl[1] / acao.el.clientHeight * 1000) / 1000] : null;
-        alvo.classList.remove('aMexer');
+      if (acao.modo === 'parteMover' || acao.modo === 'parteTamanho') {
+        const { i, k, mexeu, m } = acao;
         acao = null;
-        if (mexeu) parent.postMessage({ tipo: 'parte', i, parte: k, pos: p }, location.origin);
+        if (mexeu) parent.postMessage({ tipo: 'caixas', i, parte: k, caixas: m.w.conteudo.caixas }, location.origin);
         else parent.postMessage({ tipo: 'camada', i, parte: k }, location.origin);
         return;
       }

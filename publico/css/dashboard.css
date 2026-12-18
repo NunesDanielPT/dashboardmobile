@@ -331,15 +331,17 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .editor .w.arrastar{cursor:grabbing;opacity:.85;z-index:3}
 .editor .w.selecionado{outline:3px solid #fff;outline-offset:2px;z-index:2}
 .editor .w iframe{pointer-events:none}
-.editor .w>*:not(.pega){pointer-events:none}
+.editor .w>*:not(.pega):not(.molduras){pointer-events:none}
 .editor .pega{position:absolute!important;right:0;bottom:0;width:28px;height:28px;cursor:nwse-resize;touch-action:none;z-index:4;display:grid;place-items:center}
 .editor .pega::after{content:"";width:12px;height:12px;border-right:3px solid #fff;border-bottom:3px solid #fff;border-bottom-right-radius:4px;opacity:.9}
 .editor .vazia{border:2px dashed rgba(255,255,255,.22);border-radius:var(--cantos);display:grid;place-items:center;color:rgba(255,255,255,.5);font-size:28px;cursor:pointer;background:none}
 .editor .vazia:hover{border-color:rgba(255,255,255,.6);color:#fff}
 .editor #pontos,.editor #ecraInteiro{display:none}
 
-/* editor: as partes do bloco selecionado podem ser arrastadas */
-.editor .w.selecionado [data-parte]{pointer-events:auto}
-.editor .w.selecionado [data-parte] *{pointer-events:none}
-.editor .w.selecionado [data-parte]{outline:1px dashed color-mix(in srgb,var(--tinta) 55%,transparent);outline-offset:2px;cursor:move}
-.editor .w.selecionado [data-parte]:hover,.editor .w.selecionado [data-parte].aMexer{outline:2px solid #60a5fa}
+/* editor: molduras das partes do bloco selecionado (mover e, pelo canto, mudar o tamanho) */
+.editor .w>.molduras{position:absolute;inset:0;z-index:100;pointer-events:none}
+.molduraParte{position:absolute;outline:1.5px dashed rgba(255,255,255,.75);box-shadow:0 0 0 1.5px rgba(0,0,0,.35);border-radius:4px;cursor:move;pointer-events:auto}
+.molduraParte:hover{outline:2px solid #60a5fa;background:rgba(96,165,250,.08)}
+.molduraParte::before{content:attr(data-nome);position:absolute;left:0;top:0;transform:translateY(-100%);font:600 10px/1.4 system-ui,sans-serif;color:#fff;background:#2563eb;padding:0 5px;border-radius:4px 4px 4px 0;white-space:nowrap;opacity:0;pointer-events:none}
+.molduraParte:hover::before{opacity:1}
+.cantoParte{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;border-radius:4px;background:#60a5fa;border:2px solid #fff;cursor:nwse-resize}

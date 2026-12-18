@@ -232,9 +232,9 @@
       Object.assign(W()[m.i], { x: m.x, y: m.y, w: m.w, h: m.h });
       sel = m.i; celulaLivre = null; alterado(); desenharPainel(); enviarPrevia();
     }
-    if (m.tipo === 'parte' && W()[m.i]) {
+    if (m.tipo === 'caixas' && W()[m.i]) {
       sel = m.i; parteFoco = m.parte;
-      mudarConteudo(W()[m.i], (c) => { c.pos = { ...(c.pos || {}), [m.parte]: m.pos }; });
+      mudarConteudo(W()[m.i], (c) => { c.caixas = m.caixas; delete c.pos; });
     }
     if (m.tipo === 'camada' && W()[m.i]) {
       sel = m.i; parteFoco = m.parte; desenharPainel();
@@ -314,6 +314,7 @@
     const def = window.WIDGETS[w.tipo];
     const cor = window.corDoBloco(w, def, C.aparencia, sel + pagina * 3);
     const c = w.conteudo || {};
+    const livre = !!c.caixas && Object.keys(c.caixas).length > 0;
     const seg = (campo, opcoes, atual) => `<div class="opcoes" data-seg="${campo}">${opcoes.map(([v, n]) => `<button data-v="${v}" class="${String(atual) === String(v) ? 'ativo' : ''}">${n}</button>`).join('')}</div>`;
     const pct = (v) => Math.round((v || 1) * 100);
     const { colunas, linhas } = C.layout;
@@ -335,20 +336,21 @@
         `<button data-cor="${c}" class="${c === cor ? 'ativo' : ''}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('')}
         <button class="padrao" data-cor="">Cor do tema</button><input type="color" data-campo="corLivre" value="${cor}" aria-label="Outra cor" style="grid-column:span 4;width:100%"></div></div>
       <div class="conteudo3"><span class="rot" style="margin:0">Conteúdo do bloco</span>
-        <p class="dica">Camadas: a de cima fica à frente. Arrasta-as na lista para mudar a ordem. Na pré-visualização, arrasta cada parte para onde quiseres dentro do bloco (podem ficar umas por cima das outras).</p>
-        <div class="camadas" data-camadas>${ordemCamadas(w).map((i) => {
+        ${livre
+          ? `<p class="dica"><b>Modo livre.</b> Na pré-visualização, arrasta cada parte para onde quiseres e puxa o <b>canto azul</b> para a aumentar ou encolher: o conteúdo enche a caixa. As partes podem ficar por cima umas das outras; nas setas escolhes qual fica à frente.</p>
+             <button class="mini" data-acao="automatico">Voltar ao arranjo automático</button>`
+          : `<p class="dica">Toca numa parte na pré-visualização e arrasta-a, ou puxa o <b>canto azul</b> para a aumentar: o bloco passa ao <b>modo livre</b>, onde cada parte fica onde a pões e do tamanho que quiseres. Aqui em baixo também podes ajustar os tamanhos sem sair do arranjo automático.</p>`}
+        <div class="camadas">${ordemCamadas(w).map((i) => {
           const nome = partesDe(def)[i][0];
-          const mexida = !!c.pos?.[i];
           const olho = c.oculto?.[i]
             ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18M10.6 6.2A10 10 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.5 7.6C4 9.3 2.5 12 2.5 12S6 18 12 18c1.6 0 3-.4 4.2-1"/></svg>'
             : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.8"/></svg>';
-          return `<div class="camada${c.oculto?.[i] ? ' escondida' : ''}${parteFoco === i ? ' foco' : ''}" draggable="true" data-camada="${i}">
-            <div class="camadaTopo"><span class="pegaCamada" aria-hidden="true">⋮⋮</span><b title="${esc(nome)}">${esc(nome)}</b>
+          return `<div class="camada${c.oculto?.[i] ? ' escondida' : ''}${parteFoco === i ? ' foco' : ''}" data-camada="${i}">
+            <div class="camadaTopo"><b title="${esc(nome)}">${esc(nome)}</b>
               <button class="mini" data-acao="subir" data-i="${i}" title="Para a frente" aria-label="Para a frente">↑</button>
               <button class="mini" data-acao="descer" data-i="${i}" title="Para trás" aria-label="Para trás">↓</button>
-              <button class="mini" data-acao="ver" data-i="${i}" title="${c.oculto?.[i] ? 'Mostrar' : 'Esconder'}" aria-label="${c.oculto?.[i] ? 'Mostrar' : 'Esconder'}">${olho}</button>
-              ${mexida ? `<button class="mini" data-acao="sitio" data-i="${i}" title="Voltar ao sítio normal" aria-label="Voltar ao sítio normal">↺</button>` : ''}</div>
-            <div class="tamLinha"><input type="range" min="0.3" max="2.5" step="0.05" value="${c.tam?.[i] || 1}" data-tam="${i}" aria-label="Tamanho: ${esc(nome)}"><output>${pct(c.tam?.[i])}%</output></div>
+              <button class="mini" data-acao="ver" data-i="${i}" title="${c.oculto?.[i] ? 'Mostrar' : 'Esconder'}" aria-label="${c.oculto?.[i] ? 'Mostrar' : 'Esconder'}">${olho}</button></div>
+            ${livre ? '' : `<div class="tamLinha"><input type="range" min="0.3" max="2.5" step="0.05" value="${c.tam?.[i] || 1}" data-tam="${i}" aria-label="Tamanho: ${esc(nome)}"><output>${pct(c.tam?.[i])}%</output></div>`}
           </div>`;
         }).join('')}</div>
         <div><span class="rot">Alinhar na horizontal</span>${seg('h', [['esq', 'Esquerda'], ['centro', 'Centro'], ['dir', 'Direita']], c.h || 'esq')}</div>
@@ -419,9 +421,8 @@
       mudarConteudo(w, (c) => { c.oculto = { ...(c.oculto || {}) }; if (c.oculto[k]) delete c.oculto[k]; else c.oculto[k] = true; });
       return;
     }
-    if (w && b.dataset.acao === 'sitio') {
-      const k = +b.dataset.i;
-      mudarConteudo(w, (c) => { if (c.pos) delete c.pos[k]; });
+    if (w && b.dataset.acao === 'automatico') {
+      mudarConteudo(w, (c) => { delete c.caixas; delete c.pos; });
       return;
     }
     if (b.dataset.acao === 'reporConteudo' && w) { delete w.conteudo; alterado(); desenharPainel(); enviarPrevia(); }
@@ -433,44 +434,6 @@
       sel = W().length - 1; alterado(); desenharPainel(); enviarPrevia();
     }
   });
-  // arrastar as camadas na lista para mudar a ordem
-  let camadaArrastada = null;
-  $('painel').addEventListener('dragstart', (e) => {
-    const r = e.target.closest?.('[data-camada]');
-    if (!r) return;
-    camadaArrastada = +r.dataset.camada;
-    r.classList.add('aArrastar');
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', String(camadaArrastada));
-  });
-  $('painel').addEventListener('dragover', (e) => {
-    const r = e.target.closest?.('[data-camada]');
-    if (!r || camadaArrastada === null) return;
-    e.preventDefault();
-    document.querySelectorAll('.camada.alvoCima, .camada.alvoBaixo').forEach((x) => x.classList.remove('alvoCima', 'alvoBaixo'));
-    const q = r.getBoundingClientRect();
-    r.classList.add(e.clientY < q.top + q.height / 2 ? 'alvoCima' : 'alvoBaixo');
-  });
-  $('painel').addEventListener('drop', (e) => {
-    const r = e.target.closest?.('[data-camada]');
-    const w = W()[sel];
-    if (!r || camadaArrastada === null || !w) return;
-    e.preventDefault();
-    const destino = +r.dataset.camada, antes = r.classList.contains('alvoCima');
-    const k = camadaArrastada;
-    camadaArrastada = null;
-    if (destino === k) return desenharPainel();
-    mudarConteudo(w, (c) => {
-      const o = ordemCamadas(w).filter((x) => x !== k);
-      o.splice(o.indexOf(destino) + (antes ? 0 : 1), 0, k);
-      c.ordem = o;
-    });
-  });
-  $('painel').addEventListener('dragend', () => {
-    camadaArrastada = null;
-    document.querySelectorAll('.camada.aArrastar, .camada.alvoCima, .camada.alvoBaixo').forEach((x) => x.classList.remove('aArrastar', 'alvoCima', 'alvoBaixo'));
-  });
-
   $('painel').addEventListener('change', (e) => {
     const el = e.target, w = W()[sel];
     if (!w || !el.dataset.campo) return; // os campos de conteúdo são tratados no 'input'
