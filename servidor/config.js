@@ -44,6 +44,8 @@ export const PADRAO = {
     go2rtc_publico: '',                     // como o telemóvel chega ao go2rtc (ex.: http://192.168.1.50:1984)
     lista: []                               // [{ nome, rtsp }]
   },
+  // Temas guardados pelo utilizador: aparência + cor e tamanhos de cada bloco
+  temas_meus: [],
   // Grelha do mosaico: colunas × linhas de cada página
   // previa_auto: a pré-visualização do admin usa o tamanho que o telemóvel envia sozinho
   layout: { colunas: 4, linhas: 2, previa_auto: true, previa_l: 780, previa_a: 360 },

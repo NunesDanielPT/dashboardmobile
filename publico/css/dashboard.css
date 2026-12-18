@@ -176,9 +176,14 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .estilo-vidro-escuro .w .rot{color:var(--cor);opacity:1;font-weight:600}
 .estilo-vidro-claro .w{--tinta:#1d1d1f;--acento:var(--cor);--contra:#fff;background:color-mix(in srgb,#f5f5f7 var(--opac),transparent);border:1px solid rgba(255,255,255,.55);box-shadow:0 10px 30px rgba(0,0,0,.18)}
 .estilo-vidro-claro .w::before{background:linear-gradient(160deg,rgba(255,255,255,.45),rgba(255,255,255,0) 40%)}
-.estilo-vidro-claro .w .rot{color:var(--cor);opacity:1;font-weight:600}
+.estilo-vidro-claro .w .rot{color:color-mix(in srgb,var(--cor) 62%,#000);opacity:1;font-weight:600}
 .estilo-vidro-claro .w .sec{opacity:.7}
 .estilo-claro .w::before{background:linear-gradient(155deg,rgba(255,255,255,.4),rgba(255,255,255,0) 50%)}
+
+/* legibilidade em cima de fundos animados (blocos transparentes) */
+.estilo-vidro .w,.estilo-vidro-escuro .w,.estilo-contorno .w{text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.estilo-vidro-claro .w{text-shadow:0 1px 2px rgba(255,255,255,.5)}
+.estilo-gradiente .w{text-shadow:0 1px 2px rgba(0,0,0,.18)}
 
 /* botão de energia do PC */
 .powerZona{flex:1 1 0;min-height:0;display:grid;place-items:center}

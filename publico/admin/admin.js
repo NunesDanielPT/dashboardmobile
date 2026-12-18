@@ -80,9 +80,72 @@
         <b style="font-family:'${t.fonte}'">${esc(t.nome)}</b></button>`;
     }).join('');
   }
+  // ---------- os meus temas ----------
+  // Guarda a aparência e, de cada bloco, a cor e o conteúdo (tamanhos, alinhamento)
+  function retratoAtual(nome, id) {
+    return {
+      id: id || 't' + Date.now().toString(36),
+      nome,
+      quando: Date.now(),
+      aparencia: structuredClone(C.aparencia),
+      blocos: C.paginas.map((p) => p.widgets.map((w) => ({ tipo: w.tipo, cor: w.cor ?? null, conteudo: w.conteudo ?? null })))
+    };
+  }
+  function aplicarRetrato(t) {
+    C.aparencia = { ...C.aparencia, ...structuredClone(t.aparencia) };
+    // cor e conteúdo voltam para os blocos que ainda estão no mesmo sítio e são do mesmo tipo
+    (t.blocos || []).forEach((lista, pi) => lista.forEach((b, wi) => {
+      const w = C.paginas[pi]?.widgets[wi];
+      if (!w || w.tipo !== b.tipo) return;
+      if (b.cor) w.cor = b.cor; else delete w.cor;
+      if (b.conteudo) w.conteudo = structuredClone(b.conteudo); else delete w.conteudo;
+    }));
+  }
+  function guardarAutomatico() {
+    C.temas_meus = (C.temas_meus || []).filter((t) => t.id !== 'auto');
+    C.temas_meus.unshift(retratoAtual('Antes da última mudança (automático)', 'auto'));
+  }
+  function desenharTemasMeus() {
+    const L = C.temas_meus || [];
+    $('temasMeus').innerHTML = L.length ? L.map((t) => {
+      const p = t.aparencia.paleta?.length ? t.aparencia.paleta : ['#2563eb', '#ea580c', '#16a34a', '#7c3aed'];
+      return `<div class="temaMeu" data-id="${esc(t.id)}">
+        <div class="cab"><span class="amostra" style="--base:${esc(t.aparencia.base || '#0a0a10')}">${p.slice(0, 5).map((c) => `<i style="background:${esc(c)}"></i>`).join('')}</span>
+          <div><b>${esc(t.nome)}</b><small>${esc(window.TEMAS[t.aparencia.tema]?.nome || 'Personalizado')} · ${new Date(t.quando).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' })}</small></div></div>
+        <div class="botoes"><button class="mini" data-acao="aplicar">Usar</button>${t.id === 'auto' ? '' : '<button class="mini" data-acao="atualizar">Substituir pelo atual</button>'}<button class="mini perigo" data-acao="apagar">Apagar</button></div>
+      </div>`;
+    }).join('') : '<p class="semTemas">Ainda não guardaste nenhum tema.</p>';
+  }
+  $('guardarTemaMeu').onclick = () => {
+    const nome = $('nomeTemaMeu').value.trim() || `${window.TEMAS[C.aparencia.tema]?.nome || 'Tema'} (meu)`;
+    C.temas_meus = [...(C.temas_meus || []), retratoAtual(nome)];
+    $('nomeTemaMeu').value = '';
+    desenharTemasMeus(); alterado();
+    aviso(`Tema “${nome}” guardado. Carrega em Guardar.`);
+  };
+  $('temasMeus').onclick = (e) => {
+    const b = e.target.closest('button[data-acao]');
+    if (!b) return;
+    const id = b.closest('[data-id]').dataset.id;
+    const t = (C.temas_meus || []).find((x) => x.id === id);
+    if (!t) return;
+    if (b.dataset.acao === 'aplicar') {
+      const copia = structuredClone(t);
+      if (id !== 'auto') guardarAutomatico();
+      aplicarRetrato(copia);
+      ligarCampos(); desenharAparencia(); desenharPainel(); enviarPrevia();
+      aviso(`A usar “${t.nome}”. Carrega em Guardar.`);
+    }
+    if (b.dataset.acao === 'atualizar') Object.assign(t, retratoAtual(t.nome, t.id));
+    if (b.dataset.acao === 'apagar') C.temas_meus = C.temas_meus.filter((x) => x.id !== id);
+    desenharTemasMeus(); alterado();
+  };
+
   $('temas').onclick = (e) => {
     const k = e.target.closest('[data-tema]')?.dataset.tema;
     if (!k) return;
+    guardarAutomatico();
+    desenharTemasMeus();
     const t = window.TEMAS[k];
     Object.assign(C.aparencia, { tema: k, fonte: t.fonte, estilo: t.estilo, fundo: t.fundo, base: t.base, paleta: [...t.paleta], cantos: t.cantos, espaco: t.espaco, cor: t.cor, opacidade: t.opacidade ?? 100, desfoque: t.desfoque ?? 0 });
     if ($('temaTirarCores').checked) for (const p of C.paginas) for (const w of p.widgets) delete w.cor;
@@ -92,6 +155,7 @@
 
   function desenharAparencia() {
     desenharTemas();
+    desenharTemasMeus();
     $('selFonte').innerHTML = Object.keys(window.FONTES).map((f) => `<option ${f === (C.aparencia.fonte || 'Sora') ? 'selected' : ''}>${f}</option>`).join('');
     $('selEstilo').innerHTML = window.ESTILOS.map(([k, n]) => `<option value="${k}" ${k === (C.aparencia.estilo || 'solido') ? 'selected' : ''}>${n}</option>`).join('');
     $('fundos').innerHTML = window.FUNDOS.map(([k, n]) => `<button data-k="${k}" class="${C.aparencia.fundo === k ? 'ativo' : ''}">${n}</button>`).join('');

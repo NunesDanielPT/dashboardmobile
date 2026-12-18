@@ -71,6 +71,20 @@
     document.head.appendChild(l);
   };
 
+  // Escolhe texto branco ou escuro conforme a cor de fundo do bloco (para se ler sempre bem)
+  const luz = (hex) => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+    if (!m) return 0.1;
+    const c = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255)
+      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  window.textoParaFundo = (hex, escurecer = 1) => {
+    const L = luz(hex) * escurecer;
+    const contrasteBranco = 1.05 / (L + 0.05);
+    return contrasteBranco >= 3 ? 'claro' : 'escuro';
+  };
+
   // Cor de um bloco: a cor própria do bloco, senão a paleta do tema, senão a cor padrão do widget
   window.corDoBloco = (w, def, A, indice) => w.cor || (A?.paleta?.length ? A.paleta[indice % A.paleta.length] : def.cor);
 })();

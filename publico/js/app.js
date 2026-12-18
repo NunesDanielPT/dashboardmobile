@@ -57,7 +57,16 @@
     const el = document.createElement('div');
     const clicavel = def.clicavel && (!def.classe || !def.classe(w, CONFIG).includes('semCam'));
     el.className = `w ${def.classe ? def.classe(w, CONFIG) : ''} ${clicavel && !EDITOR ? 'clicavel' : ''}`;
-    el.style.setProperty('--cor', window.corDoBloco(w, def, CONFIG.aparencia, i + pi * 3));
+    const cor = window.corDoBloco(w, def, CONFIG.aparencia, i + pi * 3);
+    el.style.setProperty('--cor', cor);
+    // texto branco ou escuro conforme a cor do bloco (nos estilos em que o bloco tem cor cheia)
+    const estilo = CONFIG.aparencia.estilo || 'solido';
+    if (['solido', 'gradiente', 'claro'].includes(estilo) && (CONFIG.aparencia.opacidade ?? 100) >= 60) {
+      const escuro = window.textoParaFundo(cor) === 'escuro';
+      el.style.setProperty('--tinta', escuro ? '#14161c' : '#fff');
+      el.style.setProperty('--acento', escuro ? '#14161c' : '#fff');
+      el.style.setProperty('--contra', escuro ? '#fff' : '#0a0a10');
+    }
     // conteúdo do bloco: tamanho das letras, alinhamento e o que se mostra
     if (c.h && c.h !== 'esq') el.classList.add('h-' + c.h);
     if (c.v && c.v !== 'auto') el.classList.add('v-' + c.v);
