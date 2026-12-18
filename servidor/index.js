@@ -287,8 +287,19 @@ app.post(['/api/musica/:acao', '/api/sonos/:acao'], async (req, res) => {
   try {
     const c = config.obter();
     const acao = req.params.acao, M = estado.musica || {};
-    if (M.fonte === 'spotify') await spotify.acao(c, acao, req.body?.valor, M);
-    else await sonos.acao(c, acao, req.body?.valor);
+    const temColuna = c.sonos.ativo && !!c.sonos.ip;
+    if (M.fonte === 'spotify' && !(M.restrito && temColuna)) {
+      try {
+        await spotify.acao(c, acao, req.body?.valor, M);
+      } catch (e) {
+        // a música está num dispositivo que o Spotify não deixa controlar (a coluna): controla a coluna pela rede
+        if (!e.restrito) throw e;
+        if (!temColuna) throw new Error('A música está num dispositivo que o Spotify não deixa controlar (por exemplo a coluna Symfonisk). Em Admin → Música, ativa a coluna e mete o IP dela: o dashboard passa a controlá-la diretamente.');
+        await sonos.acao(c, acao, req.body?.valor);
+      }
+    } else {
+      await sonos.acao(c, acao, req.body?.valor);
+    }
     // mostra logo o resultado esperado (o Spotify demora uns instantes a atualizar o estado dele)
     const novo = { ...M };
     if (acao === 'alternar') novo.a_tocar = !M.a_tocar;

@@ -121,7 +121,10 @@ async function api(config, metodo, caminho, corpo) {
         : motivo === 'VOLUME_CONTROL_DISALLOW' ? 'este dispositivo não deixa mudar o volume pelo Spotify'
           : `o Spotify recusou (${d?.error?.message || motivo || 'sem motivo'})`);
     erro.motivo = motivo;
-    erro.restricao = motivo !== 'PREMIUM_REQUIRED' && motivo !== 'VOLUME_CONTROL_DISALLOW';
+    // dispositivo que o Spotify não deixa controlar à distância (ex.: coluna Sonos/Symfonisk)
+    erro.restrito = /restricted device/i.test(d?.error?.message || '') || motivo === 'DEVICE_RESTRICTED';
+    if (erro.restrito) erro.message = 'O Spotify não deixa controlar este dispositivo à distância (restricted device)';
+    erro.restricao = !erro.restrito && motivo !== 'PREMIUM_REQUIRED' && motivo !== 'VOLUME_CONTROL_DISALLOW';
     throw erro;
   }
   if (r.status === 404) { const e = new Error('Nenhum dispositivo do Spotify está ativo'); e.semDispositivo = true; throw e; }
@@ -146,6 +149,8 @@ export async function recolher(config) {
     volume: p.device?.volume_percent ?? null,
     dispositivo: p.device?.name || null,
     dispositivoId: p.device?.id || null,
+    restrito: !!p.device?.is_restricted,
+    tipoDispositivo: p.device?.type || null,
     posicao: p.progress_ms ?? null,
     duracao: item.duration_ms ?? null
   };
