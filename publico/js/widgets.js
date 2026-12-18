@@ -30,9 +30,39 @@
   };
 
   const barra = (pct) => `<div class="barra"><i style="width:${pos(pct)}%"></i></div>`;
-  const eventos = (lista, vazio) => lista?.length
-    ? lista.map((e) => `<li><time>${esc(e.hora)}</time><span>${esc(e.titulo)}${e.calendario ? `<small>${esc(e.calendario)}</small>` : ''}</span></li>`).join('')
-    : `<li class="semNada">${vazio}</li>`;
+  // ---------- agenda ----------
+  const CORES_CAL = ['#ffd60a', '#64d2ff', '#30d158', '#ff9f0a', '#ff375f', '#bf5af2'];
+  const coresCal = new Map();
+  const corCal = (nome) => { if (!coresCal.has(nome)) coresCal.set(nome, CORES_CAL[coresCal.size % CORES_CAL.length]); return coresCal.get(nome); };
+  const hojeISO = () => new Date().toLocaleDateString('sv-SE');
+  const amanhaISO = () => { const d = new Date(); d.setDate(d.getDate() + 1); return d.toLocaleDateString('sv-SE'); };
+  const nomeDia = (e) => {
+    if (e.dia === hojeISO()) return 'Hoje';
+    if (e.dia === amanhaISO()) return 'Amanhã';
+    const n = new Date(e.dia + 'T12:00:00').toLocaleDateString('pt-PT', { weekday: 'long' });
+    return n.charAt(0).toUpperCase() + n.slice(1);
+  };
+  const horaEv = (e) => (e.diaTodo || e.hora === 'Dia' ? 'Dia todo' : e.hora);
+
+  // Lista de cartões (blocos largos) + destaque do próximo evento (blocos pequenos)
+  const agenda = (lista, vazio, comData) => {
+    if (!lista?.length) return `<div class="semNada agendaVazia">${vazio}</div>`;
+    const p = lista[0];
+    const destaque = `<div class="destaque">
+        <div class="quando"><i style="--c:${corCal(p.calendario)}"></i>${comData ? nomeDia(p) + ' · ' : ''}${esc(horaEv(p))}</div>
+        <div class="tit">${esc(p.titulo)}</div>
+        <small>${esc(p.calendario || '')}${lista.length > 1 ? ` · +${lista.length - 1} ${lista.length > 2 ? 'eventos' : 'evento'}` : ''}</small>
+      </div>`;
+    const cartoes = lista.map((e) => {
+      const d = new Date(e.dia + 'T12:00:00');
+      const lado = comData
+        ? `<b>${d.getDate()}</b><span>${d.toLocaleDateString('pt-PT', { weekday: 'short' }).replace('.', '')}</span>`
+        : `<b class="h">${esc(horaEv(e) === 'Dia todo' ? 'Dia' : e.hora)}</b>`;
+      const info = [comData ? horaEv(e) : (e.fimHora ? 'até ' + e.fimHora : horaEv(e) === 'Dia todo' ? 'Dia todo' : ''), e.calendario].filter(Boolean).join(' · ');
+      return `<li class="evC" style="--c:${corCal(e.calendario)}"><div class="data">${lado}</div><div class="txt"><strong>${esc(e.titulo)}</strong><small>${esc(info)}</small></div></li>`;
+    }).join('');
+    return destaque + `<ul class="agendaLista">${cartoes}</ul>`;
+  };
 
   // Mostra "PC desligado" e devolve true se o PC não estiver a responder
   const pcDesligado = (el, G) => {
@@ -92,24 +122,29 @@
 
     proximos: {
       nome: 'Próximos eventos (toca para o mês)', cor: '#7c3aed', w: 2, h: 1, clicavel: 'agenda',
-      html: () => `<div class="rot">Próximo na agenda</div><ul class="eventos" data-c="l"></ul>`,
+      html: () => `<div class="rot">Próximo na agenda</div><div class="agenda" data-c="l"></div>`,
       atualizar(el, E) {
-        const hoje = new Date().toLocaleDateString('sv-SE');
-        const l = (E.agenda?.proximos || []).slice(0, 4).map((e) => ({ ...e, hora: e.dia === hoje ? e.hora : new Date(e.ts).toLocaleDateString('pt-PT', { weekday: 'short' }).replace('.', '') }));
-        $(el, '[data-c=l]').innerHTML = eventos(l, 'Nada marcado');
+        const html = agenda((E.agenda?.proximos || []).slice(0, 5), 'Nada marcado', true);
+        if (el._agenda !== html) { el._agenda = html; $(el, '[data-c=l]').innerHTML = html; }
       }
     },
 
     agenda_hoje: {
       nome: 'Agenda de hoje', cor: '#7c3aed', w: 2, h: 2, clicavel: 'agenda',
-      html: () => `<div class="rot">Hoje</div><ul class="eventos" data-c="l"></ul>`,
-      atualizar(el, E) { $(el, '[data-c=l]').innerHTML = eventos(E.agenda?.hoje, 'Dia livre'); }
+      html: () => `<div class="rot">Hoje</div><div class="agenda" data-c="l"></div>`,
+      atualizar(el, E) {
+        const html = agenda(E.agenda?.hoje, 'Dia livre', false);
+        if (el._agenda !== html) { el._agenda = html; $(el, '[data-c=l]').innerHTML = html; }
+      }
     },
 
     agenda_amanha: {
       nome: 'Agenda de amanhã', cor: '#9333ea', w: 2, h: 2, clicavel: 'agenda',
-      html: () => `<div class="rot">Amanhã</div><ul class="eventos" data-c="l"></ul>`,
-      atualizar(el, E) { $(el, '[data-c=l]').innerHTML = eventos(E.agenda?.amanha, 'Nada marcado'); }
+      html: () => `<div class="rot">Amanhã</div><div class="agenda" data-c="l"></div>`,
+      atualizar(el, E) {
+        const html = agenda(E.agenda?.amanha, 'Nada marcado', false);
+        if (el._agenda !== html) { el._agenda = html; $(el, '[data-c=l]').innerHTML = html; }
+      }
     },
 
     servidor: {

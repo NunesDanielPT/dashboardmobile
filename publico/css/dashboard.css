@@ -81,6 +81,30 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .eventos small{display:block;font-size:.7em;opacity:.8}
 .semNada{opacity:.85}
 
+/* agenda em cartões */
+.agenda{flex:1 1 0;min-height:0;display:flex;flex-direction:column;overflow:hidden;margin-top:2cqh}
+.agendaVazia{margin-top:auto;font-size:calc(clamp(14px,min(14cqh,9cqw),30px) * var(--e-txt))}
+.agendaLista{list-style:none;margin:0;padding:0;display:grid;gap:min(3cqh,10px);align-content:start;overflow:hidden;min-height:0}
+.evC{display:flex;gap:.7em;align-items:center;background:color-mix(in srgb,var(--tinta) 13%,transparent);border-radius:12px;padding:.45em .7em .45em .55em;
+  font-size:calc(clamp(12px,min(10.5cqh,4.6cqw),22px) * var(--e-txt))}
+.evC .data{flex:none;min-width:2.6em;text-align:center;line-height:1;border-right:3px solid var(--c);padding-right:.55em}
+.evC .data b{display:block;font-size:1.5em;font-weight:700}
+.evC .data b.h{font-size:1.05em}
+.evC .data span{font-size:.72em;opacity:.8;text-transform:capitalize}
+.evC .txt{min-width:0}
+.evC strong{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.evC small{display:block;font-size:.78em;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.destaque{display:none}
+@container (max-width:300px){
+  .agendaLista{display:none}
+  .destaque{display:flex;flex-direction:column;gap:1.5cqh;margin-top:auto}
+  .destaque .quando{display:flex;align-items:center;gap:.45em;font-weight:600;font-size:calc(clamp(12px,min(11cqh,8cqw),22px) * var(--e-txt))}
+  .destaque .quando i{width:.7em;height:.7em;border-radius:50%;background:var(--c);flex:none}
+  .destaque .tit{font-weight:700;line-height:1.1;font-size:calc(clamp(16px,min(17cqh,12cqw),44px) * var(--e-num));
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .destaque small{opacity:.8;font-size:calc(clamp(11px,min(9cqh,6.5cqw),18px) * var(--e-txt))}
+}
+
 /* discos */
 .discos{display:grid;gap:3cqh;margin-top:auto}
 .disco .linha{display:flex;justify-content:space-between;font-size:calc(clamp(11px,min(11cqh,8cqw),22px) * var(--e-txt));margin-bottom:3px}
