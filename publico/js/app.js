@@ -22,6 +22,8 @@
     const r = document.documentElement.style;
     r.setProperty('--espaco', (A.espaco ?? 8) + 'px');
     r.setProperty('--fundo', A.base || '#0a0a10');
+    r.setProperty('--opac', (A.opacidade ?? 100) + '%');
+    r.setProperty('--desfoque', (A.desfoque ?? 0) + 'px');
     // tema: letra e estilo dos blocos
     window.carregarFonte(A.fonte || 'Sora');
     r.setProperty('--fonte', `'${A.fonte || 'Sora'}'`);

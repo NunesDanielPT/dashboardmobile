@@ -8,6 +8,8 @@ const PORTA = Number(process.env.WOL_PORTA || 9099);
 const TOKEN = process.env.WOL_TOKEN || '';
 
 http.createServer((req, res) => {
+  // verificação de saúde do Docker
+  if (req.method === 'GET' && req.url === '/saude') { res.writeHead(200).end('ok'); return; }
   if (req.method !== 'POST' || req.url !== '/acordar') { res.writeHead(404).end(); return; }
   if (TOKEN && req.headers['x-token'] !== TOKEN) { res.writeHead(403).end('Token errado'); return; }
   let corpo = '';

@@ -47,6 +47,28 @@
         const d = (k + passo) / 14, y = hz + (H - hz) * d * d;
         cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke();
       }
+    } else if (A.fundo === 'macos') {
+      // wallpaper estilo macOS: manchas de cor suaves a mexer devagar, com colinas por baixo
+      const fundo = cx.createLinearGradient(0, 0, W, H);
+      fundo.addColorStop(0, '#1e3a8a'); fundo.addColorStop(0.5, '#6d28d9'); fundo.addColorStop(1, '#be185d');
+      cx.fillStyle = fundo; cx.fillRect(0, 0, W, H);
+      [['#ff9f0a', 0.2, 0.25], ['#ff375f', 0.75, 0.3], ['#0a84ff', 0.35, 0.8], ['#bf5af2', 0.85, 0.85], ['#5ac8fa', 0.55, 0.5]].forEach(([c, bx, by], i) => {
+        const x = W * (bx + 0.12 * Math.sin(t * 0.07 + i * 1.9)), y = H * (by + 0.12 * Math.cos(t * 0.06 + i * 2.3));
+        const R = Math.max(W, H) * 0.5;
+        const gr = cx.createRadialGradient(x, y, 0, x, y, R);
+        gr.addColorStop(0, c + 'cc'); gr.addColorStop(1, c + '00');
+        cx.fillStyle = gr; cx.fillRect(0, 0, W, H);
+      });
+      for (let k = 0; k < 3; k++) {
+        cx.beginPath(); cx.moveTo(0, H);
+        for (let x = 0; x <= W; x += 10 * DPR) {
+          const y = H * (0.62 + k * 0.12) + Math.sin((x / W) * 3.2 + t * 0.08 + k * 1.7) * H * 0.07;
+          cx.lineTo(x, y);
+        }
+        cx.lineTo(W, H); cx.closePath();
+        cx.fillStyle = ['rgba(255,159,10,.28)', 'rgba(255,55,95,.30)', 'rgba(88,28,135,.45)'][k];
+        cx.fill();
+      }
     } else if (A.fundo === 'matrix') {
       // letras a cair, a apagar devagar o que ficou para trás
       cx.fillStyle = 'rgba(0,0,0,.08)'; cx.fillRect(0, 0, W, H);

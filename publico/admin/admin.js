@@ -54,6 +54,8 @@
     $('velOut').textContent = `${C.aparencia.velocidade}×`;
     $('espOut').textContent = `${C.aparencia.espaco ?? 8} px`;
     $('canOut').textContent = `${C.aparencia.cantos ?? 16} px`;
+    $('opaOut').textContent = `${C.aparencia.opacidade ?? 100}%`;
+    $('desOut').textContent = `${C.aparencia.desfoque ?? 0} px`;
   }
 
   // ---------- aparência ----------
@@ -61,6 +63,8 @@
   function estiloMini(t, cor) {
     if (t.estilo === 'contorno') return `background:transparent;border:2px solid ${cor};box-shadow:0 0 8px ${cor}`;
     if (t.estilo === 'vidro') return `background:${cor}44;border:1px solid #ffffff33`;
+    if (t.estilo === 'vidro-claro') return `background:#f5f5f7cc;border-top:3px solid ${cor}`;
+    if (t.estilo === 'vidro-escuro') return `background:#16182acc;border:1px solid #ffffff22;border-top:3px solid ${cor}`;
     if (t.estilo === 'minimal') return `background:#141418;border-left:3px solid ${cor}`;
     if (t.estilo === 'gradiente') return `background:linear-gradient(140deg,${cor},#00000088)`;
     return `background:${cor}`;
@@ -69,7 +73,8 @@
     for (const t of Object.values(window.TEMAS)) window.carregarFonte(t.fonte);
     $('temas').innerHTML = Object.entries(window.TEMAS).map(([k, t]) => {
       const p = t.paleta.length ? t.paleta : ['#2563eb', '#ea580c', '#16a34a'];
-      return `<button class="tema ${C.aparencia.tema === k ? 'ativo' : ''}" data-tema="${k}" style="--base:${t.base};${t.estilo === 'claro' && t.base > '#8' ? 'color:#17171c' : ''}">
+      const fundoCartao = t.fundo === 'macos' ? 'linear-gradient(135deg,#1e3a8a,#6d28d9,#be185d)' : t.fundo === 'aurora' ? 'radial-gradient(circle at 30% 30%,#3b4cca,#05060f 70%)' : t.base;
+      return `<button class="tema ${C.aparencia.tema === k ? 'ativo' : ''}" data-tema="${k}" style="--base:${fundoCartao};${t.estilo === 'claro' && t.base > '#8' ? 'color:#17171c' : ''}">
         <span class="mini3">${[0, 1, 2].map((i) => `<i style="${estiloMini(t, p[i % p.length])}"></i>`).join('')}</span>
         <b style="font-family:'${t.fonte}'">${esc(t.nome)}</b></button>`;
     }).join('');
@@ -78,7 +83,7 @@
     const k = e.target.closest('[data-tema]')?.dataset.tema;
     if (!k) return;
     const t = window.TEMAS[k];
-    Object.assign(C.aparencia, { tema: k, fonte: t.fonte, estilo: t.estilo, fundo: t.fundo, base: t.base, paleta: [...t.paleta], cantos: t.cantos, espaco: t.espaco, cor: t.cor });
+    Object.assign(C.aparencia, { tema: k, fonte: t.fonte, estilo: t.estilo, fundo: t.fundo, base: t.base, paleta: [...t.paleta], cantos: t.cantos, espaco: t.espaco, cor: t.cor, opacidade: t.opacidade ?? 100, desfoque: t.desfoque ?? 0 });
     if ($('temaTirarCores').checked) for (const p of C.paginas) for (const w of p.widgets) delete w.cor;
     ligarCampos(); desenharAparencia(); desenharPainel(); alterado(); enviarPrevia();
     aviso(`Tema “${t.nome}” aplicado. Vê no Ecrã e carrega em Guardar.`);

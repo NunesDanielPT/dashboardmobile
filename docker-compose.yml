@@ -39,6 +39,11 @@ services:
     environment:
       - WOL_PORTA=9099
       - WOL_TOKEN=${WOL_TOKEN:-troca-este-token}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9099/saude"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
 
   mosquitto:
     image: eclipse-mosquitto:2

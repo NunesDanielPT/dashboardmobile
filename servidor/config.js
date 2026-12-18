@@ -8,7 +8,7 @@ const FICHEIRO = path.join(DIR, 'config.json');
 
 export const PADRAO = {
   geral: { nome: 'Daniel' },
-  aparencia: { tema: 'mosaico', fonte: 'Sora', estilo: 'solido', fundo: 'solido', base: '#0a0a10', paleta: [], cor: '#2563eb', velocidade: 1, espaco: 8, cantos: 16, protecao: true },
+  aparencia: { tema: 'mosaico', fonte: 'Sora', estilo: 'solido', fundo: 'solido', base: '#0a0a10', paleta: [], cor: '#2563eb', velocidade: 1, espaco: 8, cantos: 16, opacidade: 100, desfoque: 0, protecao: true },
   tempo: { local: 'Lisboa', lat: 38.7167, lon: -9.1333 },
   sala: {
     modo: 'http',                 // 'http' (o servidor pergunta ao ESP32) ou 'mqtt' (o ESP32 envia)
