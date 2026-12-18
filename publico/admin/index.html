@@ -51,6 +51,24 @@
             <button class="mini perigo" id="pagApagar">Apagar página</button>
           </div>
         </div>
+        <div class="paginaApresentacao">
+          <label class="check"><input type="checkbox" id="pagApresentacao"> Esta página entra na apresentação (botão Play)</label>
+          <label class="check"><input type="checkbox" id="pagSoApresentacao"> Só aparece na apresentação (não aparece ao passar o dedo)</label>
+        </div>
+        <details class="apresentacaoDef">
+          <summary>Apresentação (botão Play): tempo, transição e arranque automático</summary>
+          <div class="grelha2">
+            <label>Segundos em cada página<input id="apresentacao.segundos" type="number" min="4" max="300"></label>
+            <label>Transição<select id="apresentacao.transicao">
+              <option value="desvanecer">Desvanecer suave</option>
+              <option value="deslizar">Deslizar para o lado</option>
+              <option value="zoom">Aproximar</option>
+            </select></label>
+            <label>Começar sozinho depois de quantos minutos sem tocar (0 = nunca)<input id="apresentacao.auto_min" type="number" min="0" max="240"></label>
+            <label class="check"><input type="checkbox" id="apresentacao.barra"> Mostrar a barra do tempo em baixo</label>
+          </div>
+          <p class="dica">Para a usar, põe um bloco <b>“Play: apresentação em loop”</b> numa página. Se nenhuma página estiver escolhida, a apresentação passa por todas. Tocar no ecrã sai e volta à página onde estavas.</p>
+        </details>
       </div>
       <aside class="painel" id="painel"></aside>
     </div>

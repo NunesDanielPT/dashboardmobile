@@ -178,6 +178,103 @@
       }
     },
 
+    tempo_detalhe: {
+      partes: [['Localidade', '.rot'], ['Ícone', '.tdIcone'], ['Temperatura', '.valor'], ['Descrição', '.sec'], ['Detalhes', '.tdDados'], ['Próximas horas', '.tdHoras'], ['Próximos dias', '.tdDias']],
+      nome: 'Tempo detalhado (ideal em página inteira)', classe: () => 'tempoDet', cor: '#0369a1', w: 4, h: 2, clicavel: 'tempo',
+      html: () => `<div class="tdTopo">
+          <div class="tdAgora"><span class="tdIcone" data-c="ic"></span>
+            <div class="tdTexto"><span class="rot" data-c="local">Tempo</span><div class="valor" data-c="t">—</div><div class="sec" data-c="txt">A carregar…</div></div></div>
+          <div class="tdDados" data-c="dados"></div>
+        </div>
+        <div class="tdHoras" data-c="horas"></div>
+        <div class="tdDias" data-c="dias"></div>`,
+      atualizar(el, E) {
+        const T = E.tempo;
+        if (!T) return;
+        const A = T.atual, hoje = T.dias[0] || {};
+        const rumo = (g) => (g == null ? '' : ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(g / 45) % 8]);
+        $(el, '[data-c=local]').textContent = T.local;
+        $(el, '[data-c=ic]').innerHTML = iconeTempo(A.k);
+        $(el, '[data-c=t]').textContent = A.t + '°';
+        $(el, '[data-c=txt]').textContent = `${A.descricao} · sensação ${A.sensacao}° · ${hoje.max}° / ${hoje.min}°`;
+        const dados = [
+          ['Humidade', `${A.humidade}%`],
+          ['Vento', `${A.vento} km/h ${rumo(A.direcao)}`],
+          A.rajadas != null && ['Rajadas', `${A.rajadas} km/h`],
+          ['Chuva hoje', `${hoje.p ?? 0}%${hoje.mm ? ` · ${num(hoje.mm, 1)} mm` : ''}`],
+          ['Índice UV', `${A.uv ?? hoje.uv ?? '—'}${hoje.uv != null ? ` (máx. ${hoje.uv})` : ''}`],
+          A.pressao != null && ['Pressão', `${A.pressao} hPa`],
+          hoje.nascer && ['Sol', `${hoje.nascer} → ${hoje.por}`]
+        ].filter(Boolean);
+        $(el, '[data-c=dados]').innerHTML = dados.map(([n, v]) => `<div><span>${n}</span><b>${esc(v)}</b></div>`).join('');
+        // próximas 12 horas, com a linha da temperatura por trás
+        const H = (T.horas || []).slice(0, 12);
+        if (H.length) {
+          const ts = H.map((h) => h.t), mn = Math.min(...ts), mx = Math.max(...ts), amp = Math.max(1, mx - mn);
+          const pts = H.map((h, i) => `${((i + 0.5) / H.length) * 100},${70 - ((h.t - mn) / amp) * 50}`).join(' ');
+          $(el, '[data-c=horas]').innerHTML = `<svg class="tdCurva" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${pts}" vector-effect="non-scaling-stroke"/></svg>` +
+            H.map((h) => `<div><span class="h">${h.hora}h</span>${iconeTempo(h.k)}<b>${h.t}°</b><span class="p">${h.p ? h.p + '%' : ''}</span></div>`).join('');
+        }
+        // próximos 7 dias, com a barra das temperaturas da semana
+        const D = T.dias.slice(0, 7);
+        const sMin = Math.min(...D.map((d) => d.min)), sMax = Math.max(...D.map((d) => d.max)), sAmp = Math.max(1, sMax - sMin);
+        $(el, '[data-c=dias]').innerHTML = D.map((d, i) => {
+          const nome = i === 0 ? 'Hoje' : new Date(d.data + 'T12:00:00').toLocaleDateString('pt-PT', { weekday: 'short' }).replace('.', '');
+          const l = ((d.min - sMin) / sAmp) * 100, w = Math.max(6, ((d.max - d.min) / sAmp) * 100);
+          return `<div><span class="n">${nome}</span>${iconeTempo(d.k)}<span class="mm"><b>${d.max}°</b><i style="--l:${l}%;--w:${w}%"></i><span>${d.min}°</span></span><span class="p">${d.p ? d.p + '%' : ''}</span></div>`;
+        }).join('');
+      }
+    },
+
+    calendario_mes: {
+      partes: [['Mês', '.rot'], ['Calendário', '.cmGrelha']],
+      nome: 'Calendário do mês (ideal em página inteira)', classe: () => 'calMes', cor: '#6d28d9', w: 4, h: 2, clicavel: 'agenda',
+      html: () => `<div class="cmTopo"><span class="rot" data-c="mes">Calendário</span><span class="cmHoje" data-c="hoje"></span></div><div class="cmGrelha" data-c="g"></div>`,
+      atualizar(el) {
+        const agora = new Date(), ano = agora.getFullYear(), mes = agora.getMonth() + 1;
+        const hoje = agora.toLocaleDateString('sv-SE');
+        const chave = `${ano}-${mes}`;
+        // lê os eventos do mês no início, quando o mês muda e a cada 10 minutos
+        if (el._cmChave !== chave || Date.now() - (el._cmQuando || 0) > 10 * 60000) {
+          el._cmChave = chave; el._cmQuando = Date.now();
+          fetch(`/api/agenda?ano=${ano}&mes=${mes}`).then((r) => r.json()).then((d) => { el._cmEventos = d.eventos || []; el._cmHtml = ''; }).catch(() => { el._cmQuando = 0; });
+        }
+        const eventos = el._cmEventos || [];
+        const titulo = agora.toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' });
+        $(el, '[data-c=mes]').textContent = titulo.charAt(0).toUpperCase() + titulo.slice(1);
+        const hd = agora.toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric' });
+        $(el, '[data-c=hoje]').textContent = 'Hoje: ' + hd;
+        const primeiro = new Date(ano, mes - 1, 1);
+        const desvio = (primeiro.getDay() + 6) % 7;
+        const linhas = Math.ceil((desvio + new Date(ano, mes, 0).getDate()) / 7);
+        const html = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((d) => `<span class="cmSem">${d}</span>`).join('') +
+          Array.from({ length: linhas * 7 }, (_, i) => {
+            const d = new Date(ano, mes - 1, 1 - desvio + i);
+            const k = d.toLocaleDateString('sv-SE'), doMes = d.getMonth() === mes - 1;
+            const evs = doMes ? eventos.filter((e) => e.dia === k) : [];
+            const fds = d.getDay() === 0 || d.getDay() === 6;
+            return `<div class="cmDia${doMes ? '' : ' fora'}${k === hoje ? ' hoje' : ''}${k < hoje ? ' passado' : ''}${fds ? ' fds' : ''}">
+              <span class="cmN">${d.getDate()}</span>
+              ${evs.slice(0, evs.length > 3 ? 2 : 3).map((e) => `<span class="cmEv" style="--c:${corCal(e.calendario)}">${e.diaTodo || !e.hora ? '' : `<b>${esc(e.hora)}</b> `}${esc(e.titulo)}</span>`).join('')}
+              ${evs.length > 3 ? `<span class="cmMais">+${evs.length - 2} eventos</span>` : ''}</div>`;
+          }).join('');
+        const g = $(el, '[data-c=g]');
+        if (el._cmHtml !== html) { el._cmHtml = html; g.innerHTML = html; g.style.gridTemplateRows = `auto repeat(${linhas}, minmax(0, 1fr))`; }
+      }
+    },
+
+    apresentacao: {
+      partes: [['Botão', '.playBotao'], ['Título', '.rot'], ['Texto', '.sec']],
+      nome: 'Play: apresentação em loop', classe: () => 'play', cor: '#0f766e', w: 1, h: 1, clicavel: 'apresentacao',
+      html: () => `<div class="playZona"><span class="playBotao" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+        <span class="rot">Apresentação</span><span class="sec" data-c="info"></span></div>`,
+      atualizar(el, _E, C) {
+        const n = (C.paginas || []).filter((p) => p.apresentacao || p.so_apresentacao).length;
+        const s = C.apresentacao?.segundos || 15;
+        $(el, '[data-c=info]').textContent = n ? `${n} ${n === 1 ? 'página' : 'páginas'} · ${s} s cada` : 'Escolhe as páginas no admin';
+      }
+    },
+
     sala: {
       partes: [['Título', '.rot'], ['Temperatura', '.valor'], ['Humidade', '.sec']],
       nome: 'Sala: temperatura e humidade', cor: '#ea580c', w: 1, h: 1,

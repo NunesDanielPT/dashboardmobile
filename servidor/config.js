@@ -29,6 +29,8 @@ export const PADRAO = {
   },
   // Apagar o ecrã do telemóvel quando o PC de jogos desliga
   descanso: { ativo: false, minutos: 1 },
+  // modo apresentação (widget Play): páginas em loop com transições suaves
+  apresentacao: { segundos: 15, transicao: 'desvanecer', auto_min: 0, barra: true },
   // Coluna Sonos / IKEA Symfonisk
   sonos: { ativo: false, nome: 'Música', ip: '' },
   // De onde vem a música do widget: 'auto' (Spotify se estiver ligado, senão a Sonos), 'spotify' ou 'sonos'
@@ -142,6 +144,7 @@ export function publica() {
     servidor: { nome: c.servidor.nome },
     gaming: { nome: c.gaming.nome, ativo: c.gaming.ativo, pode_ligar: !!c.gaming.mac },
     descanso: c.descanso,
+    apresentacao: c.apresentacao,
     sonos: { nome: c.sonos.nome, ativo: c.sonos.ativo },
     cameras: {
       go2rtc_publico: c.cameras.go2rtc_publico,

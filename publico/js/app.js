@@ -95,9 +95,11 @@
   }
 
   function montar() {
+    if (apresentando) pararApresentacao(true);
     const voltarA = EDITOR ? paginaEditor : atual();
     montados = [];
     pag.innerHTML = '';
+    $('apresentacao').querySelectorAll('.pagina').forEach((x) => x.remove());
     const { colunas, linhas } = L();
     CONFIG.paginas.forEach((p, pi) => {
       window.GRELHA.normalizar(p, colunas);
@@ -127,11 +129,14 @@
       sec.appendChild(grelha);
       // no editor só se mostra a página escolhida (assim nunca fica meia página desalinhada)
       if (EDITOR && pi !== paginaEditor) sec.hidden = true;
-      pag.appendChild(sec);
+      sec.dataset.pi = pi;
+      // páginas "só na apresentação" não aparecem ao passar o dedo: ficam à espera no modo apresentação
+      if (!EDITOR && p.so_apresentacao) $('apresentacao').appendChild(sec);
+      else pag.appendChild(sec);
     });
-    $('pontos').innerHTML = CONFIG.paginas.map((p, i) => `<button data-i="${i}" aria-label="${esc(p.nome)}"><i></i></button>`).join('');
+    $('pontos').innerHTML = [...pag.children].map((sec, i) => `<button data-i="${i}" aria-label="${esc(sec.dataset.nome)}"><i></i></button>`).join('');
     requestAnimationFrame(() => {
-      pag.scrollLeft = Math.min(voltarA, CONFIG.paginas.length - 1) * pag.clientWidth;
+      pag.scrollLeft = Math.min(voltarA, pag.children.length - 1) * pag.clientWidth;
       marcarPonto();
     });
     atualizar();
@@ -389,14 +394,94 @@
   addEventListener('resize', () => { for (const m of montados) m.assinatura = ''; if (EDITOR) pag.scrollLeft = 0; });
 
   // ---------- pop-ups ----------
+  // ---------- modo apresentação (widget Play) ----------
+  // As páginas escolhidas passam em loop, uma de cada vez, com uma transição suave.
+  // Tocar no ecrã sai e volta à página onde se estava.
+  let apresentando = false, apTimer = null, apIndice = 0, apVoltar = 0, apLista = [];
+  const apCaixa = $('apresentacao');
+  function iniciarApresentacao() {
+    if (EDITOR || apresentando) return;
+    const A = CONFIG.apresentacao || {};
+    const escolhidas = CONFIG.paginas.map((p, pi) => (p.apresentacao || p.so_apresentacao ? pi : -1)).filter((pi) => pi >= 0);
+    // sem nenhuma escolhida, passa por todas as páginas
+    const pis = escolhidas.length ? escolhidas : CONFIG.paginas.map((_, pi) => pi);
+    apLista = pis.map((pi) => document.querySelector(`.pagina[data-pi="${pi}"]`)).filter(Boolean);
+    if (!apLista.length) return;
+    apVoltar = atual();
+    apresentando = true;
+    // as páginas normais escolhidas vêm para a apresentação (voltam ao sair)
+    for (const sec of apLista) if (sec.parentElement !== apCaixa) apCaixa.appendChild(sec);
+    apCaixa.dataset.transicao = A.transicao || 'desvanecer';
+    apCaixa.classList.toggle('semBarra', A.barra === false);
+    apCaixa.style.setProperty('--ap-s', Math.max(4, A.segundos || 15) + 's');
+    document.body.classList.add('emApresentacao');
+    apCaixa.setAttribute('aria-hidden', 'false');
+    apIndice = -1;
+    proximaPagina();
+    apTimer = setInterval(proximaPagina, Math.max(4, A.segundos || 15) * 1000);
+  }
+  function proximaPagina() {
+    if (!apresentando) return;
+    const antiga = apLista[apIndice];
+    apIndice = (apIndice + 1) % apLista.length;
+    const nova = apLista[apIndice];
+    // a barra do tempo recomeça
+    const barra = apCaixa.querySelector('.apBarra i');
+    barra.style.animation = 'none'; void barra.offsetWidth; barra.style.animation = '';
+    if (antiga === nova) { nova.classList.add('apAtiva'); return; }
+    if (antiga) {
+      antiga.classList.remove('apAtiva');
+      antiga.classList.add('apSaida');
+      setTimeout(() => antiga.classList.remove('apSaida'), 1600);
+    }
+    nova.classList.remove('apSaida');
+    nova.classList.add('apAtiva');
+    for (const m of montados) if (nova.contains(m.el)) { m.assinatura = ''; ajustar(m); }
+  }
+  function pararApresentacao(semVoltar) {
+    if (!apresentando) return;
+    apresentando = false;
+    clearInterval(apTimer);
+    document.body.classList.remove('emApresentacao');
+    apCaixa.setAttribute('aria-hidden', 'true');
+    // as páginas normais voltam para o sítio delas, pela ordem
+    for (const sec of [...apCaixa.querySelectorAll('.pagina')]) {
+      sec.classList.remove('apAtiva', 'apSaida');
+      if (!CONFIG.paginas[+sec.dataset.pi]?.so_apresentacao) pag.appendChild(sec);
+    }
+    [...pag.children].sort((a, b) => a.dataset.pi - b.dataset.pi).forEach((sec) => pag.appendChild(sec));
+    for (const m of montados) m.assinatura = '';
+    if (!semVoltar) requestAnimationFrame(() => { irPara(apVoltar, false); marcarPonto(); });
+  }
+  // tocar em qualquer sítio sai (e o toque não chega aos blocos por baixo)
+  for (const tipo of ['pointerdown', 'pointerup', 'click']) {
+    apCaixa.addEventListener(tipo, (e) => {
+      if (!apresentando && tipo !== 'click') return;
+      e.preventDefault(); e.stopPropagation();
+      if (tipo === 'pointerdown') { pararApresentacao(); bloquearCliqueAte = Date.now() + 600; }
+    }, true);
+  }
+  // o mesmo toque que fecha a apresentação não pode carregar num bloco da página que aparece
+  let bloquearCliqueAte = 0;
+  addEventListener('click', (e) => { if (Date.now() < bloquearCliqueAte) { e.preventDefault(); e.stopPropagation(); } }, true);
+  // começar sozinho depois de uns minutos sem ninguém tocar
+  let ultimoToque = Date.now();
+  for (const tipo of ['pointerdown', 'keydown']) addEventListener(tipo, () => { ultimoToque = Date.now(); }, true);
+  setInterval(() => {
+    const min = CONFIG?.apresentacao?.auto_min;
+    if (!min || EDITOR || apresentando || $('descanso').classList.contains('ativo') || document.querySelector('.pop.aberto')) return;
+    if (Date.now() - ultimoToque > min * 60000) iniciarApresentacao();
+  }, 5000);
+
   function abrir(qual, w) {
+    if (qual === 'apresentacao') { setTimeout(iniciarApresentacao, 0); return; }
     if (qual === 'tempo') {
       const T = ESTADO.tempo;
       if (!T) return;
       $('ptLocal').textContent = T.local;
       const a = T.atual;
       $('ptAgora').textContent = `Agora ${a.t}° · ${a.descricao} · sensação ${a.sensacao}° · vento ${a.vento} km/h · humidade ${a.humidade}%`;
-      $('ptHoras').innerHTML = T.horas.map((h) => `<div><span>${h.hora}h</span>${iconeTempo(h.k)}<b>${h.t}°</b><span class="p">${h.p}%</span></div>`).join('');
+      $('ptHoras').innerHTML = T.horas.slice(0, 12).map((h) => `<div><span>${h.hora}h</span>${iconeTempo(h.k)}<b>${h.t}°</b><span class="p">${h.p}%</span></div>`).join('');
       $('ptDias').innerHTML = T.dias.map((d, i) => {
         const data = new Date(d.data + 'T12:00:00');
         const nome = i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : data.toLocaleDateString('pt-PT', { weekday: 'short', day: 'numeric' });
@@ -440,7 +525,8 @@
     try { window.fully?.turnScreenOn?.(); } catch { /* sem Fully Kiosk */ }
     if (irParaPc) {
       // vai para a página que tem o botão "Ligar o PC"
-      const i = CONFIG.paginas.findIndex((p) => p.widgets.some((w) => w.tipo === 'pc_ligar'));
+      const pi = CONFIG.paginas.findIndex((p) => !p.so_apresentacao && p.widgets.some((w) => w.tipo === 'pc_ligar'));
+      const i = [...pag.children].findIndex((sec) => +sec.dataset.pi === pi);
       if (i >= 0) irPara(i, false);
     }
   }

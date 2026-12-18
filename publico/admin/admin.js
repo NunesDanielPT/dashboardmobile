@@ -38,7 +38,7 @@
     ks.reduce((o, k) => (o[k] ??= {}), C)[ult] = v;
   };
   function ligarCampos() {
-    document.querySelectorAll('input[id*="."]').forEach((el) => {
+    document.querySelectorAll('input[id*="."], select[id*="."]').forEach((el) => {
       const v = obter(el.id);
       if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? '';
       el.oninput = () => {
@@ -46,7 +46,7 @@
         mostrarValores();
         alterado();
         if (el.id === 'layout.previa_auto') verEcra();
-        if (el.id.startsWith('aparencia.') || el.id.startsWith('layout.') || el.id === 'geral.nome') { escalarPrevia(); enviarPrevia(); }
+        if (el.id.startsWith('aparencia.') || el.id.startsWith('layout.') || el.id.startsWith('apresentacao.') || el.id === 'geral.nome') { escalarPrevia(); enviarPrevia(); }
       };
     });
     mostrarValores();
@@ -244,10 +244,24 @@
   });
 
   function desenharSeparadores() {
-    $('separadores').innerHTML = C.paginas.map((p, i) => `<button data-i="${i}" class="${i === pagina ? 'ativo' : ''}">${esc(p.nome || 'Sem nome')}</button>`).join('') +
+    $('separadores').innerHTML = C.paginas.map((p, i) => `<button data-i="${i}" class="${i === pagina ? 'ativo' : ''}">${p.apresentacao || p.so_apresentacao ? '<span class="naApresentacao" title="Entra na apresentação">▶</span> ' : ''}${esc(p.nome || 'Sem nome')}</button>`).join('') +
       '<button class="nova" data-nova>+ Página</button>';
     $('nomePagina').value = C.paginas[pagina].nome;
+    $('pagApresentacao').checked = !!(C.paginas[pagina].apresentacao || C.paginas[pagina].so_apresentacao);
+    $('pagSoApresentacao').checked = !!C.paginas[pagina].so_apresentacao;
   }
+  $('pagApresentacao').onchange = (e) => {
+    const p = C.paginas[pagina];
+    p.apresentacao = e.target.checked;
+    if (!e.target.checked) p.so_apresentacao = false;
+    alterado(); desenharSeparadores(); enviarPrevia();
+  };
+  $('pagSoApresentacao').onchange = (e) => {
+    const p = C.paginas[pagina];
+    p.so_apresentacao = e.target.checked;
+    if (e.target.checked) p.apresentacao = true;
+    alterado(); desenharSeparadores(); enviarPrevia();
+  };
   $('separadores').onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;

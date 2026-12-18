@@ -21,9 +21,9 @@ export async function recolher(config) {
   const url = new URL('https://api.open-meteo.com/v1/forecast');
   url.search = new URLSearchParams({
     latitude: lat, longitude: lon, timezone: 'auto', forecast_days: 7,
-    current: 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m',
+    current: 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,cloud_cover,precipitation,uv_index,is_day',
     hourly: 'temperature_2m,weather_code,precipitation_probability',
-    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset'
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,uv_index_max,wind_speed_10m_max'
   });
   const r = await fetch(url, { signal: AbortSignal.timeout(10000) });
   if (!r.ok) throw new Error(`Open-Meteo respondeu ${r.status}`);
@@ -35,7 +35,7 @@ export async function recolher(config) {
   // Próximas 12 horas a partir da hora atual
   const inicio = d.hourly.time.findIndex((t) => t >= agora.time.slice(0, 13));
   const horas = [];
-  for (let i = Math.max(0, inicio + 1); i < d.hourly.time.length && horas.length < 12; i++) {
+  for (let i = Math.max(0, inicio + 1); i < d.hourly.time.length && horas.length < 24; i++) {
     horas.push({
       hora: d.hourly.time[i].slice(11, 13),
       t: Math.round(d.hourly.temperature_2m[i]),
@@ -51,6 +51,8 @@ export async function recolher(config) {
     min: Math.round(d.daily.temperature_2m_min[i]),
     p: d.daily.precipitation_probability_max[i] ?? 0,
     mm: d.daily.precipitation_sum[i] ?? 0,
+    uv: Math.round(d.daily.uv_index_max?.[i] ?? 0),
+    ventoMax: Math.round(d.daily.wind_speed_10m_max?.[i] ?? 0),
     nascer: d.daily.sunrise?.[i]?.slice(11, 16) || null,
     por: d.daily.sunset?.[i]?.slice(11, 16) || null
   }));
@@ -62,6 +64,13 @@ export async function recolher(config) {
       sensacao: Math.round(agora.apparent_temperature),
       humidade: agora.relative_humidity_2m,
       vento: Math.round(agora.wind_speed_10m),
+      direcao: agora.wind_direction_10m ?? null,
+      rajadas: agora.wind_gusts_10m != null ? Math.round(agora.wind_gusts_10m) : null,
+      pressao: agora.pressure_msl != null ? Math.round(agora.pressure_msl) : null,
+      nuvens: agora.cloud_cover ?? null,
+      chuva: agora.precipitation ?? 0,
+      uv: agora.uv_index != null ? Math.round(agora.uv_index * 10) / 10 : null,
+      dia: agora.is_day !== 0,
       k,
       descricao: DESCRICAO[k]
     },
