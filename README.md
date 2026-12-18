@@ -1,0 +1,128 @@
+# dashboardmobile
+
+Um telemóvel antigo, deitado na secretária, transformado num dashboard bonito para casa.
+
+Mostra, em páginas que se passam com swipe para o lado:
+
+- **Casa**: relógio, tempo (toca para ver a previsão dos próximos 7 dias), temperatura e humidade da sala, próximos eventos
+- **Servidor**: CPU, RAM, temperatura, rede, discos, stacks do Portainer, uptime e consumo
+- **Gaming**: carga da GPU e do CPU, temperaturas, VRAM e consumo do PC de jogos
+- **Câmaras**: imagem em direto das câmaras de CCTV (toca para ver em ecrã inteiro)
+- **Agenda**: eventos de hoje e de amanhã (Google Calendar, iCloud, Outlook…)
+
+Tudo se configura num **painel de admin** (`/admin`): páginas, widgets e o tamanho de cada um, títulos, fundos animados, cores, IPs, localidade do tempo, calendários, câmaras e intervalos de atualização. Quando carregas em **Guardar**, o telemóvel atualiza sozinho.
+
+---
+
+## Como funciona
+
+```
+ ┌──────────────┐      ┌───────────────────────── servidor ubuntusv2026 (Portainer) ─────────────────────────┐
+ │  Telemóvel   │◄────►│  dashboardmobile (Node.js)                                                          │
+ │  (Fully      │  WS  │   ├─ /        dashboard                                                             │
+ │   Kiosk)     │      │   ├─ /admin   painel de admin (com password)                                        │
+ └──────┬───────┘      │   └─ junta os dados de:                                                             │
+        │              │        • /proc e /sys do servidor  → CPU, RAM, rede, discos, temperatura           │
+        │ vídeo        │        • socket do Docker          → stacks do Portainer                          │
+        ▼              │        • Open-Meteo (internet)     → tempo                                        │
+ ┌──────────────┐      │        • ESP32 192.168.0.80        → temperatura e humidade da sala               │
+ │   go2rtc     │◄─────┤        • LibreHardwareMonitor      → PC de jogos                                  │
+ │  (câmaras)   │ RTSP │        • links iCal                → agenda                                       │
+ └──────────────┘      │  mosquitto (MQTT, opcional para o sensor)                                          │
+                       └─────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+O telemóvel só abre uma página web. Todo o trabalho é feito no servidor.
+
+---
+
+## O que precisas
+
+| Peça | O que é preciso | Guia |
+|---|---|---|
+| Servidor Ubuntu | Docker + Portainer (já tens) e a rede `networksv2026` | [docs/instalacao-servidor.md](docs/instalacao-servidor.md) |
+| Telemóvel | Android com o **Fully Kiosk Browser** e um carregador | [docs/telemovel.md](docs/telemovel.md) |
+| Sensor da sala | ESP32 + sensor **SHT31** (ou DHT22) + Arduino IDE | [docs/sensor-esp32.md](docs/sensor-esp32.md) |
+| PC de jogos | **LibreHardwareMonitor** com o servidor web ligado | [docs/pc-gaming.md](docs/pc-gaming.md) |
+| Agenda | O link iCal secreto de cada calendário | [docs/calendario.md](docs/calendario.md) |
+| Câmaras | Câmaras com RTSP (ex.: Dahua). O go2rtc já vem na stack | [docs/cameras.md](docs/cameras.md) |
+| Tempo | Nada: usa o Open-Meteo (grátis, sem chave). Escolhes a localidade no admin | — |
+
+Não precisas de ter tudo pronto para começar: o que ainda não estiver configurado aparece como “por configurar” ou “desligado”.
+
+---
+
+## Arranque rápido
+
+1. **Portainer** → *Stacks* → *Add stack* → *Repository*
+   - Repository URL: `https://github.com/NunesDanielPT/dashboardmobile`
+   - Compose path: `docker-compose.yml`
+   - Variável de ambiente `ADMIN_PASSWORD` com uma password tua
+2. *Deploy the stack*.
+3. No computador, abre `http://IP-DO-SERVIDOR:8090/admin` e configura o que quiseres.
+4. No telemóvel, abre `http://IP-DO-SERVIDOR:8090` no Fully Kiosk.
+
+Os passos ao pormenor estão em [docs/instalacao-servidor.md](docs/instalacao-servidor.md).
+
+### Portas usadas no servidor
+
+| Porta | Serviço |
+|---|---|
+| 8090 | Dashboard e painel de admin (muda com `DASHBOARD_PORTA`) |
+| 1883 | Mosquitto (MQTT), só se usares o sensor em modo MQTT |
+| 1984 | go2rtc: interface web e vídeo das câmaras |
+| 8554, 8555 | go2rtc: RTSP e WebRTC |
+
+---
+
+## Estrutura do projeto
+
+```
+dashboardmobile/
+├── docker-compose.yml        stack para o Portainer (dashboard + mosquitto + go2rtc)
+├── Dockerfile
+├── .env.example              variáveis de ambiente
+├── servidor/                 backend em Node.js
+│   ├── index.js              servidor web, WebSocket e agendamento das fontes
+│   ├── config.js             configuração (guardada em /dados/config.json)
+│   └── fontes/               uma fonte de dados por ficheiro
+│       ├── sistema.js        CPU, RAM, rede, discos, temperatura, consumo
+│       ├── docker.js         stacks do Portainer
+│       ├── tempo.js          previsão do Open-Meteo
+│       ├── sala.js           sensor ESP32 (HTTP ou MQTT)
+│       ├── gaming.js         LibreHardwareMonitor
+│       ├── calendario.js     links iCal
+│       └── cameras.js        regista as câmaras no go2rtc
+├── publico/                  o que o browser carrega
+│   ├── index.html            dashboard do telemóvel
+│   ├── css/dashboard.css
+│   ├── js/                   fundos animados, ícones, widgets e ligação ao servidor
+│   └── admin/                painel de admin
+├── esp32/sensor_sala/        firmware do sensor da sala (Arduino)
+└── docs/                     guias de instalação
+```
+
+Para criar widgets novos, vê [docs/widgets.md](docs/widgets.md).
+
+---
+
+## Desenvolver no teu computador
+
+Precisas do **Node.js 20 ou mais recente**.
+
+**No teu computador (pasta do projeto):**
+```bash
+npm install
+HOST_PROC=/proc HOST_SYS=/sys HOST_ROOT=/ ADMIN_PASSWORD=teste npm run dev
+```
+Abre `http://localhost:3000` (dashboard) e `http://localhost:3000/admin` (admin).
+Em Windows ou macOS, os dados do servidor (CPU, RAM…) não aparecem porque não há `/proc`; o resto funciona.
+
+---
+
+## Segurança
+
+- O painel de admin pede password (`ADMIN_PASSWORD`). Muda a password padrão `mudaisto`.
+- O socket do Docker é montado **só para leitura**: o dashboard vê as stacks mas não mexe nelas.
+- Os links RTSP das câmaras e os links iCal ficam só no servidor e nunca são enviados para o telemóvel.
+- Foi pensado para a rede de casa (ou pela VPN). Não abras estas portas para a internet.

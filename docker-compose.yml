@@ -1,0 +1,58 @@
+# Stack do dashboardmobile para o Portainer (servidor ubuntusv2026)
+# Serviços:
+#   dashboard  -> o dashboard, o painel de admin e o backend
+#   mosquitto  -> broker MQTT que recebe as leituras do sensor da sala (ESP32)
+#   go2rtc     -> converte o RTSP das câmaras para o browser do telemóvel
+
+services:
+  dashboard:
+    build: .
+    image: dashboardmobile:latest
+    container_name: dashboardmobile
+    restart: unless-stopped
+    environment:
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-mudaisto}
+      - TZ=${TZ:-Europe/Lisbon}
+    ports:
+      - "${DASHBOARD_PORTA:-8090}:3000"
+    volumes:
+      - dashboard_dados:/dados                          # configuração (config.json)
+      - /proc:/host/proc:ro                             # CPU, RAM, rede, uptime do servidor
+      - /sys:/host/sys:ro                               # temperatura e consumo
+      - /:/host/root:ro,rslave                          # espaço em disco
+      - /var/run/docker.sock:/var/run/docker.sock:ro    # lista de stacks (só leitura)
+    networks:
+      - networksv2026
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: dashboardmobile-mosquitto
+    restart: unless-stopped
+    # Configuração sem autenticação que já vem na imagem (rede local)
+    command: mosquitto -c /mosquitto-no-auth.conf
+    ports:
+      - "1883:1883"
+    networks:
+      - networksv2026
+
+  go2rtc:
+    image: alexxit/go2rtc:latest
+    container_name: dashboardmobile-go2rtc
+    restart: unless-stopped
+    ports:
+      - "1984:1984"        # interface web e API
+      - "8554:8554"        # RTSP
+      - "8555:8555/tcp"    # WebRTC
+      - "8555:8555/udp"
+    volumes:
+      - go2rtc_config:/config
+    networks:
+      - networksv2026
+
+volumes:
+  dashboard_dados:
+  go2rtc_config:
+
+networks:
+  networksv2026:
+    external: true

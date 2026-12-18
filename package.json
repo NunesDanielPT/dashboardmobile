@@ -1,0 +1,21 @@
+{
+  "name": "dashboardmobile",
+  "version": "1.0.0",
+  "description": "Dashboard para um telemóvel antigo: servidor, sensor da sala, PC de jogos, tempo, agenda e câmaras, com painel de admin.",
+  "type": "module",
+  "main": "servidor/index.js",
+  "scripts": {
+    "start": "node servidor/index.js",
+    "dev": "node --watch servidor/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "mqtt": "^5.18.0",
+    "node-ical": "^0.27.7",
+    "ws": "^8.23.3"
+  },
+  "license": "MIT"
+}

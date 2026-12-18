@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard · Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>Painel de admin</h1>
+    <p class="sub">Tudo o que mudares aqui aparece no telemóvel assim que carregares em Guardar.</p>
+  </div>
+  <div class="acoes">
+    <a class="botao sec" href="/" target="_blank" rel="noopener">Abrir dashboard</a>
+    <button class="botao" id="guardar">Guardar</button>
+  </div>
+</header>
+<nav class="menu">
+  <a href="#estado">Estado</a><a href="#paginas">Páginas e widgets</a><a href="#aparencia">Aparência</a><a href="#tempo">Tempo</a>
+  <a href="#sala">Sensor da sala</a><a href="#intervalos">Intervalos</a><a href="#servidor">Servidor</a><a href="#gaming">PC de jogos</a><a href="#calendario">Calendário</a><a href="#cameras">Câmaras</a>
+</nav>
+
+<main>
+  <section id="estado">
+    <h2>Estado das ligações</h2>
+    <p class="sub">Atualiza sozinho a cada 5 segundos. Se algo estiver a vermelho, a mensagem diz o que falta.</p>
+    <div id="ligacoes" class="ligacoes"></div>
+  </section>
+
+  <section id="paginas">
+    <h2>Páginas e widgets</h2>
+    <p class="sub">Cada página é um ecrã do telemóvel (passas de uma para a outra com swipe). O tamanho é em colunas × linhas.</p>
+    <div id="listaPaginas"></div>
+    <button class="botao sec" id="novaPagina">+ Nova página</button>
+  </section>
+
+  <section id="aparencia">
+    <h2>Aparência</h2>
+    <div class="campos">
+      <label>O teu nome (para a saudação)<input id="geral.nome"></label>
+      <div><span class="rot">Fundo</span><div class="opcoes" id="fundos"></div></div>
+      <div><span class="rot">Cor de destaque</span><div class="opcoes" id="cores"></div></div>
+      <label>Velocidade da animação <output id="velOut"></output><input type="range" id="aparencia.velocidade" min="0" max="2" step="0.1"></label>
+      <label>Desfoque dos widgets <output id="desOut"></output><input type="range" id="aparencia.desfoque" min="0" max="30" step="1"></label>
+      <label class="check"><input type="checkbox" id="aparencia.protecao"> Proteção do ecrã OLED (mexe tudo uns píxeis a cada minuto)</label>
+    </div>
+  </section>
+
+  <section id="tempo">
+    <h2>Tempo</h2>
+    <p class="sub">Previsão do Open-Meteo. Escolhe a localidade:</p>
+    <div class="campos">
+      <div class="linha"><input id="procLocal" placeholder="Ex.: Lisboa, Setúbal, Évora…"><button class="botao sec" id="procurar">Procurar</button></div>
+      <div id="resultados" class="resultados"></div>
+      <p>Localidade atual: <b id="localAtual"></b></p>
+    </div>
+  </section>
+
+  <section id="sala">
+    <h2>Sensor da sala (ESP32)</h2>
+    <p class="sub">Vê o guia em <code>docs/sensor-esp32.md</code>. O modo HTTP é o mais simples: o servidor vai buscar as leituras ao IP do ESP32.</p>
+    <div class="campos">
+      <div><span class="rot">Modo</span><div class="opcoes" id="modoSala"></div></div>
+      <div class="grupo" data-modo="http">
+        <label>IP do ESP32<input id="sala.ip" placeholder="192.168.0.80" inputmode="decimal"></label>
+        <label>Porta<input id="sala.porta" type="number" placeholder="80"></label>
+        <label>Caminho<input id="sala.caminho" placeholder="/dados"></label>
+      </div>
+      <div class="grupo" data-modo="mqtt">
+        <label>Endereço do broker MQTT<input id="sala.mqtt_url" placeholder="mqtt://mosquitto:1883"></label>
+        <label>Tópico<input id="sala.topico" placeholder="casa/sala/sensor"></label>
+      </div>
+      <label>Abaixo desta humidade (%) mostra “Ar seco”<input id="sala.humidade_seca" type="number"></label>
+      <label>Acima desta humidade (%) mostra “Humidade alta”<input id="sala.humidade_alta" type="number"></label>
+    </div>
+  </section>
+
+  <section id="intervalos">
+    <h2>Intervalos de atualização</h2>
+    <p class="sub">De quanto em quanto tempo cada coisa é atualizada. Valores mais baixos dão mais “tempo real” mas gastam mais.</p>
+    <div class="campos duas">
+      <label>Servidor (segundos)<input id="intervalos.servidor_s" type="number" min="1"></label>
+      <label>Stacks do Portainer (segundos)<input id="intervalos.stacks_s" type="number" min="1"></label>
+      <label>PC de jogos (segundos)<input id="intervalos.gaming_s" type="number" min="1"></label>
+      <label>Sensor da sala, modo HTTP (segundos)<input id="intervalos.sala_s" type="number" min="1"></label>
+      <label>Tempo (minutos)<input id="intervalos.tempo_min" type="number" min="1"></label>
+      <label>Calendário (minutos)<input id="intervalos.agenda_min" type="number" min="1"></label>
+      <label>Envio para o telemóvel (segundos)<input id="intervalos.envio_s" type="number" min="1"></label>
+    </div>
+  </section>
+
+  <section id="servidor">
+    <h2>Servidor</h2>
+    <div class="campos">
+      <label>Nome que aparece no widget<input id="servidor.nome"></label>
+      <label>Placa de rede a medir (vazio = todas; ex.: <code>enp3s0</code>, vê com <code>ip -br a</code>)<input id="servidor.interface" placeholder="todas"></label>
+      <div><span class="rot">Discos a mostrar (caminho no servidor, ex.: <code>/</code> ou <code>/mnt/dados</code>)</span><div id="discos"></div>
+      <button class="botao sec" id="novoDisco">+ Disco</button></div>
+    </div>
+  </section>
+
+  <section id="gaming">
+    <h2>PC de jogos</h2>
+    <p class="sub">Precisa do LibreHardwareMonitor a correr no PC com o servidor web ligado. Vê <code>docs/pc-gaming.md</code>.</p>
+    <div class="campos">
+      <label class="check"><input type="checkbox" id="gaming.ativo"> Ativo</label>
+      <label>Nome<input id="gaming.nome"></label>
+      <label>IP do PC<input id="gaming.ip" placeholder="192.168.0.20" inputmode="decimal"></label>
+      <label>Porta<input id="gaming.porta" type="number" placeholder="8085"></label>
+    </div>
+  </section>
+
+  <section id="calendario">
+    <h2>Calendário</h2>
+    <p class="sub">Cola o “endereço secreto em formato iCal” de cada calendário. Vê <code>docs/calendario.md</code>.</p>
+    <div id="calendarios"></div>
+    <button class="botao sec" id="novoCal">+ Calendário</button>
+  </section>
+
+  <section id="cameras">
+    <h2>Câmaras</h2>
+    <p class="sub">O go2rtc converte o RTSP das câmaras para o telemóvel. Vê <code>docs/cameras.md</code>.</p>
+    <div class="campos">
+      <label>Endereço do go2rtc visto pelo telemóvel<input id="cameras.go2rtc_publico" placeholder="http://192.168.0.50:1984"></label>
+      <label>Endereço do go2rtc visto pelo backend<input id="cameras.go2rtc_interno" placeholder="http://go2rtc:1984"></label>
+    </div>
+    <div id="listaCameras"></div>
+    <button class="botao sec" id="novaCam">+ Câmara</button>
+  </section>
+</main>
+
+<div id="aviso" role="status"></div>
+
+<script src="/js/icones.js"></script>
+<script src="/js/widgets.js"></script>
+<script src="/admin/admin.js"></script>
+</body>
+</html>
