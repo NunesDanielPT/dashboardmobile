@@ -91,6 +91,8 @@ function agendar(fonte, intervaloMs, fn) {
   return correr; // permite forçar uma atualização
 }
 
+// última leitura do Spotify (para não lhe fazer pedidos a mais)
+const spUltimo = { quando: 0, dados: null, erro: null };
 const atualizar = {
   servidor: agendar('servidor', () => I().servidor_s * 1000, async () => {
     const S = (estado.servidor = await sistema.recolher(config.obter()));
@@ -145,7 +147,16 @@ const atualizar = {
     const querSonos = (fonte === 'sonos' || fonte === 'auto') && c.sonos.ativo && !!c.sonos.ip;
     const erros = [];
     let sp = null, so = null;
-    if (querSpotify) { try { sp = await spotify.recolher(c); } catch (e) { erros.push(`Spotify: ${e.message}`); } }
+    if (querSpotify) {
+      // o Spotify não gosta de muitos pedidos: no máximo a cada 4 s a tocar e 8 s em pausa
+      const cada = Math.max(3, I().spotify_s || 4) * 1000 * (spUltimo.dados?.a_tocar === false ? 2 : 1);
+      if (Date.now() - spUltimo.quando >= cada) {
+        spUltimo.quando = Date.now();
+        try { spUltimo.dados = await spotify.recolher(c); spUltimo.erro = null; } catch (e) { spUltimo.erro = e.message; }
+      }
+      sp = spUltimo.dados;
+      if (spUltimo.erro) erros.push(`Spotify: ${spUltimo.erro}`);
+    }
     if (querSonos && !sp?.a_tocar) { try { so = { ...(await sonos.recolher(c)), fonte: 'sonos' }; } catch (e) { erros.push(`Sonos: ${e.message}`); } }
     const res = sp?.a_tocar ? sp : so?.a_tocar ? so : sp || so;
     if (!res) {
@@ -275,12 +286,24 @@ app.get('/api/musica/capa', async (_req, res) => {
 app.post(['/api/musica/:acao', '/api/sonos/:acao'], async (req, res) => {
   try {
     const c = config.obter();
-    if (estado.musica?.fonte === 'spotify') await spotify.acao(c, req.params.acao, req.body?.valor, estado.musica);
-    else await sonos.acao(c, req.params.acao, req.body?.valor);
-    await new Promise((ok) => setTimeout(ok, 300)); // dá tempo ao Spotify/Sonos de mudar de estado
-    await atualizar.musica();
+    const acao = req.params.acao, M = estado.musica || {};
+    if (M.fonte === 'spotify') await spotify.acao(c, acao, req.body?.valor, M);
+    else await sonos.acao(c, acao, req.body?.valor);
+    // mostra logo o resultado esperado (o Spotify demora uns instantes a atualizar o estado dele)
+    const novo = { ...M };
+    if (acao === 'alternar') novo.a_tocar = !M.a_tocar;
+    if (acao === 'play') novo.a_tocar = true;
+    if (acao === 'pausa') novo.a_tocar = false;
+    if (acao === 'volume') novo.volume = Math.round(Number(req.body?.valor) || 0);
+    if (acao === 'mais') novo.volume = Math.min(100, (M.volume ?? 50) + 5);
+    if (acao === 'menos') novo.volume = Math.max(0, (M.volume ?? 50) - 5);
+    estado.musica = novo;
+    if (M.fonte === 'spotify') spUltimo.dados = { ...novo };
     for (const ws of wss.clients) enviar(ws, { tipo: 'estado', estado });
     res.json({ ok: true });
+    // e confirma com o Spotify/coluna pouco depois (música nova, etc.)
+    setTimeout(() => { spUltimo.quando = 0; atualizar.musica().then(() => { for (const ws of wss.clients) enviar(ws, { tipo: 'estado', estado }); }).catch(() => {}); }, 1500);
+    return;
   } catch (e) {
     res.status(400).json({ ok: false, erro: e.message });
   }

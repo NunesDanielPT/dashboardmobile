@@ -39,7 +39,7 @@ export const PADRAO = {
   spotify: { client_id: '', redirect_uri: 'http://127.0.0.1:8090/callback' },
   // De quanto em quanto tempo cada fonte é atualizada
   historico: { dias: 7 },       // quantos dias de histórico guardar
-  intervalos: { servidor_s: 2, stacks_s: 15, gaming_s: 2, sala_s: 30, tempo_min: 15, agenda_min: 10, envio_s: 2, sonos_s: 2 },
+  intervalos: { servidor_s: 2, stacks_s: 15, gaming_s: 2, sala_s: 30, tempo_min: 15, agenda_min: 10, envio_s: 2, sonos_s: 2, spotify_s: 4 },
   calendario: { calendarios: [] },          // [{ nome, url }]
   cameras: {
     go2rtc_interno: 'http://go2rtc:1984',   // como o backend chega ao go2rtc

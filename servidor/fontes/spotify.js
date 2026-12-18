@@ -77,28 +77,61 @@ export async function desligar() {
   await guardar();
 }
 
+// Quando o Spotify pede uma pausa (demasiados pedidos), respeita-se até esta hora
+let pausaAte = 0;
+let aRenovar = null;
+let ultimoDispositivo = null;
+const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+async function renovar(config) {
+  // só um pedido de token novo de cada vez
+  aRenovar ??= pedirToken({ grant_type: 'refresh_token', refresh_token: t.refresh_token, client_id: config.spotify.client_id }).finally(() => { aRenovar = null; });
+  return aRenovar;
+}
+
 async function api(config, metodo, caminho, corpo) {
   if (!t.refresh_token) throw new Error('Spotify não está ligado');
-  if (!t.access_token || Date.now() > t.expira) {
-    await pedirToken({ grant_type: 'refresh_token', refresh_token: t.refresh_token, client_id: config.spotify.client_id });
+  const falta = pausaAte - Date.now();
+  if (falta > 0) {
+    // a consulta automática salta esta volta; um botão espera um bocadinho se for pouco tempo
+    if (metodo === 'GET' || falta > 4000) throw new Error(`o Spotify pediu uma pausa de ${Math.ceil(falta / 1000)} s (demasiados pedidos)`);
+    await esperar(falta);
   }
+  if (!t.access_token || Date.now() > t.expira) await renovar(config);
   const r = await fetch(API + caminho, {
     method: metodo,
     headers: { Authorization: `Bearer ${t.access_token}`, ...(corpo ? { 'Content-Type': 'application/json' } : {}) },
     body: corpo ? JSON.stringify(corpo) : undefined,
     signal: AbortSignal.timeout(8000)
   });
-  if (r.status === 204) return null;
+  if (r.status === 204 || r.status === 202) return null;
   const texto = await r.text();
-  const d = texto ? JSON.parse(texto) : null;
-  if (r.status === 403) throw new Error('O Spotify só deixa controlar a música com uma conta Premium');
-  if (r.status === 404) throw new Error('Nenhum dispositivo do Spotify está ativo');
+  let d = null;
+  try { d = texto ? JSON.parse(texto) : null; } catch { /* resposta sem JSON */ }
+  if (r.status === 401) { t.access_token = null; throw new Error('a sessão do Spotify expirou, tenta outra vez'); }
+  if (r.status === 429) {
+    const s = Math.min(120, Number(r.headers.get('retry-after')) || 10);
+    pausaAte = Date.now() + s * 1000;
+    throw new Error(`o Spotify pediu uma pausa de ${s} s (demasiados pedidos)`);
+  }
+  if (r.status === 403) {
+    const motivo = d?.error?.reason || '';
+    const erro = new Error(
+      motivo === 'PREMIUM_REQUIRED' ? 'O Spotify só deixa controlar a música com uma conta Premium'
+        : motivo === 'VOLUME_CONTROL_DISALLOW' ? 'este dispositivo não deixa mudar o volume pelo Spotify'
+          : `o Spotify recusou (${d?.error?.message || motivo || 'sem motivo'})`);
+    erro.motivo = motivo;
+    erro.restricao = motivo !== 'PREMIUM_REQUIRED' && motivo !== 'VOLUME_CONTROL_DISALLOW';
+    throw erro;
+  }
+  if (r.status === 404) { const e = new Error('Nenhum dispositivo do Spotify está ativo'); e.semDispositivo = true; throw e; }
   if (!r.ok) throw new Error(d?.error?.message || `Spotify respondeu ${r.status}`);
   return d;
 }
 
 export async function recolher(config) {
   const p = await api(config, 'GET', '/me/player?additional_types=episode');
+  if (p?.device?.id) ultimoDispositivo = p.device.id;
   if (!p) return { online: true, fonte: 'spotify', a_tocar: false, titulo: null, artista: null, nada: true };
   const item = p.item || {};
   const imagens = item.album?.images || item.images || [];
@@ -112,21 +145,45 @@ export async function recolher(config) {
     capa: imagens[0]?.url || null,
     volume: p.device?.volume_percent ?? null,
     dispositivo: p.device?.name || null,
+    dispositivoId: p.device?.id || null,
     posicao: p.progress_ms ?? null,
     duracao: item.duration_ms ?? null
   };
 }
 
+// Tocar também quando o dispositivo "adormeceu" (parado há algum tempo): acorda o último usado
+async function tocar(config, atual) {
+  try {
+    return await api(config, 'PUT', '/me/player/play');
+  } catch (e) {
+    if (!e.semDispositivo && !e.restricao) throw e;
+    let id = atual?.dispositivoId || ultimoDispositivo;
+    if (!id) {
+      const lista = (await api(config, 'GET', '/me/player/devices'))?.devices || [];
+      id = (lista.find((d) => d.is_active) || lista[0])?.id;
+    }
+    if (!id) throw new Error('Abre o Spotify no PC, no telemóvel ou na coluna e volta a tentar');
+    return api(config, 'PUT', '/me/player', { device_ids: [id], play: true });
+  }
+}
+
 export async function acao(config, nome, valor, atual) {
+  const vol = (v) => api(config, 'PUT', `/me/player/volume?volume_percent=${Math.max(0, Math.min(100, Math.round(Number(v) || 0)))}`);
   switch (nome) {
-    case 'play': return api(config, 'PUT', '/me/player/play');
+    case 'play': return tocar(config, atual);
     case 'pausa': return api(config, 'PUT', '/me/player/pause');
-    case 'alternar': return api(config, 'PUT', atual?.a_tocar ? '/me/player/pause' : '/me/player/play');
+    case 'alternar':
+      if (!atual?.a_tocar) return tocar(config, atual);
+      try { return await api(config, 'PUT', '/me/player/pause'); } catch (e) {
+        // o estado que tínhamos estava atrasado (já estava em pausa): então toca
+        if (e.restricao) return tocar(config, atual);
+        throw e;
+      }
     case 'seguinte': return api(config, 'POST', '/me/player/next');
     case 'anterior': return api(config, 'POST', '/me/player/previous');
-    case 'volume': return api(config, 'PUT', `/me/player/volume?volume_percent=${Math.max(0, Math.min(100, Math.round(Number(valor) || 0)))}`);
-    case 'mais': return api(config, 'PUT', `/me/player/volume?volume_percent=${Math.min(100, (atual?.volume ?? 50) + 5)}`);
-    case 'menos': return api(config, 'PUT', `/me/player/volume?volume_percent=${Math.max(0, (atual?.volume ?? 50) - 5)}`);
+    case 'volume': return vol(valor);
+    case 'mais': return vol((atual?.volume ?? 50) + 5);
+    case 'menos': return vol((atual?.volume ?? 50) - 5);
     default: throw new Error('Ação desconhecida');
   }
 }

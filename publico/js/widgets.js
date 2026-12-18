@@ -536,11 +536,29 @@
             <input type="range" min="0" max="100" step="1" data-c="vol" aria-label="Volume">
             <button type="button" data-a="mais" aria-label="Subir volume">${ICONES.mais}</button>
           </div>
-        </div>`,
+        </div>
+        <div class="musicaAviso" data-c="aviso" role="status" hidden></div>`,
       atualizar(el, E) {
         const M = E.musica || E.sonos || {};
         const vol = $(el, '[data-c=vol]');
-        const enviar = (a, valor) => fetch(`/api/musica/${a}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valor }) }).catch(() => {});
+        // se o comando falhar, diz porquê durante uns segundos (em vez de não acontecer nada)
+        const avisar = (texto) => {
+          const a = $(el, '[data-c=aviso]');
+          a.textContent = texto;
+          a.hidden = false;
+          clearTimeout(el._tAviso);
+          el._tAviso = setTimeout(() => { a.hidden = true; }, 6000);
+        };
+        const enviar = (a, valor) => fetch(`/api/musica/${a}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valor }) })
+          .then(async (r) => {
+            if (r.ok) { $(el, '[data-c=aviso]').hidden = true; return; }
+            const d = await r.json().catch(() => ({}));
+            avisar(d.erro ? d.erro.charAt(0).toUpperCase() + d.erro.slice(1) : 'Não foi possível controlar a música');
+            el._mexer = 0;
+            const alt = $(el, '[data-a=alternar]');
+            alt.innerHTML = el._aTocar ? ICONES.pausa : ICONES.play;
+          })
+          .catch(() => avisar('Sem ligação ao servidor do dashboard'));
         if (!el._ligado) {
           el._ligado = true;
           el.addEventListener('click', (e) => {
