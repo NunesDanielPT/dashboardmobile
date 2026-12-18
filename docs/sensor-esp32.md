@@ -1,5 +1,24 @@
 # Sensor de temperatura e humidade (ESP32)
 
+Há dois códigos para o ESP32 neste repositório:
+
+| Pasta | Para quê |
+|---|---|
+| `esp32/relogio_sala/` | **O relógio da sala**: DHT11 + LCD 128x32 + display de 4 dígitos (TM1650). Mostra hora, temperatura e humidade nos ecrãs e responde ao dashboard em `/dados`. |
+| `esp32/sensor_sala/` | Só sensor, sem ecrãs (SHT31 ou DHT22), com HTTP e MQTT opcional. |
+
+### Relógio da sala (`esp32/relogio_sala/`)
+
+1. Copia a pasta para o PC e põe lá também o `lcd128_32_io.h` (e o `.cpp`, se tiver) que já usavas.
+2. Abre `relogio_sala.ino` e preenche `WIFI_NOME` e `WIFI_PASS`.
+3. Liga o ESP32 ao PC por USB, escolhe **ESP32 Dev Module** e a porta COM, e carrega.
+4. No arranque, o LCD mostra o IP (deve ser **192.168.0.80**). Depois volta à rotação hora → temperatura → humidade.
+5. Testa no browser: `http://192.168.0.80/dados`.
+
+O ESP32 fica sempre com o IP 192.168.0.80: liga-se primeiro por DHCP, copia o router e o DNS da tua rede e passa para o IP fixo.
+
+---
+
 O ESP32 lê o sensor e responde em `http://192.168.0.80/dados` com:
 
 ```json
