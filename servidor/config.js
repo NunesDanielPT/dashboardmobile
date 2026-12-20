@@ -43,7 +43,7 @@ export const PADRAO = {
   calendario: { calendarios: [] },          // [{ nome, url }]
   cameras: {
     go2rtc_interno: 'http://go2rtc:1984',   // como o backend chega ao go2rtc
-    go2rtc_publico: '',                     // como o telemóvel chega ao go2rtc (ex.: http://192.168.1.50:1984)
+    go2rtc_publico: '',                     // como o telemóvel chega ao go2rtc (ex.: http://192.168.0.221:8292)
     lista: []                               // [{ nome, rtsp }]
   },
   // Temas guardados pelo utilizador: aparência + cor e tamanhos de cada bloco

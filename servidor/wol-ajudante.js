@@ -4,7 +4,7 @@
 import http from 'node:http';
 import { enviarDireto } from './fontes/wol.js';
 
-const PORTA = Number(process.env.WOL_PORTA || 9099);
+const PORTA = Number(process.env.WOL_PORTA || 8295);
 const TOKEN = process.env.WOL_TOKEN || '';
 
 http.createServer((req, res) => {

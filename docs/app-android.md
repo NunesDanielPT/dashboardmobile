@@ -18,7 +18,7 @@ O código está em `android/`. O APK é construído automaticamente pelo GitHub 
    <https://github.com/NunesDanielPT/dashboardmobile/releases/latest/download/dashboardmobile.apk>
 2. Abre o ficheiro descarregado. O Android pede para permitir instalar apps desta origem: aceita para o browser que usaste.
 3. Instala e abre a app **Dashboard**.
-4. Na primeira vez aparece a janela de definições: confirma o endereço do servidor (por exemplo `http://192.168.0.221:8090`) e carrega em **Guardar**.
+4. Na primeira vez aparece a janela de definições: confirma o endereço do servidor (por exemplo `http://192.168.0.221:8290`) e carrega em **Guardar**.
 
 Para atualizar, descarrega o APK novo do mesmo link e instala por cima. As definições mantêm-se.
 
@@ -28,7 +28,7 @@ Para as abrir: **toca 5 vezes seguidas no canto superior esquerdo do ecrã**.
 
 | Opção | Para quê |
 |---|---|
-| Endereço do dashboard | IP do servidor e porta, ex.: `http://192.168.0.221:8090` |
+| Endereço do dashboard | IP do servidor e porta, ex.: `http://192.168.0.221:8290` |
 | Escurecer | Quando o PC desliga, a página fica preta e o brilho vai ao mínimo. É o modo mais fiável: tocar no ecrã acorda logo e, quando o PC liga, acende sozinho. |
 | Bloquear o telemóvel | Bloqueia mesmo o telemóvel (como o botão de desligar) e volta a acender o ecrã quando o PC liga. Precisa da **autorização de bloqueio**. |
 | Dar autorização de bloqueio | Pede ao Android a permissão de administrador só para bloquear o ecrã. |

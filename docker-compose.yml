@@ -3,6 +3,14 @@
 #   dashboard  -> o dashboard, o painel de admin e o backend
 #   mosquitto  -> broker MQTT que recebe as leituras do sensor da sala (ESP32)
 #   go2rtc     -> converte o RTSP das câmaras para o browser do telemóvel
+#
+# Portas no servidor (todas mudam nas variáveis de ambiente do Portainer):
+#   DASHBOARD_PORTA 8290  dashboard e admin
+#   MQTT_PORTA      8291  MQTT do sensor da sala
+#   GO2RTC_PORTA    8292  câmaras (interface e vídeo)
+#   RTSP_PORTA      8293  RTSP das câmaras
+#   WEBRTC_PORTA    8294  WebRTC das câmaras
+#   WOL_PORTA       8295  ajudante que liga o PC (só aceita pedidos com o WOL_TOKEN)
 
 services:
   dashboard:
@@ -14,10 +22,11 @@ services:
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-mudaisto}
       - TZ=${TZ:-Europe/Lisbon}
       - WOL_TOKEN=${WOL_TOKEN:-troca-este-token}
+      - WOL_AJUDANTE=http://host.docker.internal:${WOL_PORTA:-8295}
     extra_hosts:
       - "host.docker.internal:host-gateway"         # para chegar ao ajudante de Wake-on-LAN
     ports:
-      - "${DASHBOARD_PORTA:-8090}:3000"
+      - "${DASHBOARD_PORTA:-8290}:3000"
     volumes:
       - dashboard_dados:/dados                          # configuração (config.json)
       - /proc:/host/proc:ro                             # CPU, RAM, rede, uptime do servidor
@@ -37,10 +46,10 @@ services:
     network_mode: host
     command: ["node", "servidor/wol-ajudante.js"]
     environment:
-      - WOL_PORTA=9099
+      - WOL_PORTA=${WOL_PORTA:-8295}
       - WOL_TOKEN=${WOL_TOKEN:-troca-este-token}
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9099/saude"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:$${WOL_PORTA}/saude"]
       interval: 30s
       timeout: 5s
       start_period: 10s
@@ -52,7 +61,7 @@ services:
     # Configuração sem autenticação que já vem na imagem (rede local)
     command: mosquitto -c /mosquitto-no-auth.conf
     ports:
-      - "1883:1883"
+      - "${MQTT_PORTA:-8291}:1883"
     networks:
       - networksv2026
 
@@ -61,10 +70,10 @@ services:
     container_name: dashboardmobile-go2rtc
     restart: unless-stopped
     ports:
-      - "1984:1984"        # interface web e API
-      - "8554:8554"        # RTSP
-      - "8555:8555/tcp"    # WebRTC
-      - "8555:8555/udp"
+      - "${GO2RTC_PORTA:-8292}:1984"        # interface web e vídeo para o telemóvel
+      - "${RTSP_PORTA:-8293}:8554"          # RTSP
+      - "${WEBRTC_PORTA:-8294}:8555/tcp"    # WebRTC
+      - "${WEBRTC_PORTA:-8294}:8555/udp"
     volumes:
       - go2rtc_config:/config
     networks:

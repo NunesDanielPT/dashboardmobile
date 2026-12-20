@@ -166,17 +166,17 @@ docker network create networksv2026
    |---|---|
    | `ADMIN_PASSWORD` | uma password tua para o `/admin` |
    | `WOL_TOKEN` | um texto qualquer (protege o botão de ligar o PC) |
-   | `DASHBOARD_PORTA` | `8090` (opcional) |
+   | `DASHBOARD_PORTA` | `8290` (opcional; as outras portas estão em [Portas e variáveis](#portas-e-variáveis)) |
 
 4. **Deploy the stack**. A primeira vez demora 1 a 3 minutos, porque constrói a imagem.
 
 ### 3. Admin
 
-Abre `http://IP-DO-SERVIDOR:8090/admin` no PC. O utilizador pode ser qualquer um; a password é a do `ADMIN_PASSWORD`.
+Abre `http://IP-DO-SERVIDOR:8290/admin` no PC. O utilizador pode ser qualquer um; a password é a do `ADMIN_PASSWORD`.
 
 ### 4. Telemóvel
 
-Instala a **[app Android](https://github.com/NunesDanielPT/dashboardmobile/releases/latest/download/dashboardmobile.apk)** e mete o endereço `http://IP-DO-SERVIDOR:8090`. Também funciona no Chrome.
+Instala a **[app Android](https://github.com/NunesDanielPT/dashboardmobile/releases/latest/download/dashboardmobile.apk)** e mete o endereço `http://IP-DO-SERVIDOR:8290`. Também funciona no Chrome.
 
 Guia completo: [docs/instalacao-servidor.md](docs/instalacao-servidor.md).
 
@@ -206,13 +206,16 @@ Quando carregas em **Guardar** (ou **Ctrl+S**), o telemóvel atualiza logo.
 
 ### Portas no servidor
 
-| Porta | Serviço |
-|---|---|
-| **8090** | dashboard e admin (muda com `DASHBOARD_PORTA`) |
-| 1883 | Mosquitto (só para o sensor em modo MQTT) |
-| 1984 | go2rtc: interface e vídeo das câmaras |
-| 8554, 8555 | go2rtc: RTSP e WebRTC |
-| 9099 | ajudante de Wake-on-LAN (só aceita pedidos com o `WOL_TOKEN`) |
+| Porta | Variável | Serviço |
+|---|---|---|
+| **8290** | `DASHBOARD_PORTA` | dashboard e admin |
+| 8291 | `MQTT_PORTA` | Mosquitto (só para o sensor em modo MQTT) |
+| 8292 | `GO2RTC_PORTA` | go2rtc: interface e vídeo das câmaras |
+| 8293 | `RTSP_PORTA` | go2rtc: RTSP |
+| 8294 | `WEBRTC_PORTA` | go2rtc: WebRTC (TCP e UDP) |
+| 8295 | `WOL_PORTA` | ajudante de Wake-on-LAN (só aceita pedidos com o `WOL_TOKEN`) |
+
+Se alguma já estiver ocupada no teu servidor, muda o número na variável da stack no Portainer e faz **Pull and redeploy**.
 
 ### Variáveis de ambiente
 
@@ -220,7 +223,7 @@ Quando carregas em **Guardar** (ou **Ctrl+S**), o telemóvel atualiza logo.
 |---|---|---|
 | `ADMIN_PASSWORD` | password do `/admin` | `mudaisto` (muda!) |
 | `WOL_TOKEN` | segredo entre o dashboard e o ajudante de Wake-on-LAN | `troca-este-token` |
-| `DASHBOARD_PORTA` | porta do dashboard no servidor | `8090` |
+| `DASHBOARD_PORTA`, `MQTT_PORTA`, `GO2RTC_PORTA`, `RTSP_PORTA`, `WEBRTC_PORTA`, `WOL_PORTA` | portas no servidor (ver tabela acima) | `8290` a `8295` |
 | `TZ` | fuso horário | `Europe/Lisbon` |
 
 ---

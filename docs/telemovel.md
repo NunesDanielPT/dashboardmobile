@@ -20,7 +20,7 @@ Abre a app e em **Settings**:
 
 | Onde | Opção | Valor |
 |---|---|---|
-| Web Content Settings | Start URL | `http://IP-DO-SERVIDOR:8090` |
+| Web Content Settings | Start URL | `http://IP-DO-SERVIDOR:8290` |
 | Web Content Settings | Enable Pull to Refresh | desligado (para não recarregar com o swipe) |
 | Device Management | Keep Screen On | ligado |
 | Device Management | Screen Orientation | Landscape (deitado) |

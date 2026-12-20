@@ -102,7 +102,7 @@ Depois, em **Admin → Sensor da sala**, confirma o modo **HTTP** e o IP **192.1
 
 1. No `config.h`, descomenta `#define USAR_MQTT` e mete o IP do servidor em `MQTT_SERVIDOR`.
 2. Volta a carregar o código.
-3. No admin, escolhe o modo **MQTT** (o endereço `mqtt://mosquitto:1883` já está certo).
+3. No admin, escolhe o modo **MQTT** (o endereço `mqtt://mosquitto:1883` já está certo: é a porta dentro da stack). No ESP32, usa o IP do servidor e a porta **8291** (`MQTT_PORTA`).
 
 Para ver as mensagens a chegar:
 

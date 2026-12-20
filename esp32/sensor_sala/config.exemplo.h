@@ -23,7 +23,7 @@
 // Comenta a linha USAR_MQTT se só usares o modo HTTP
 // #define USAR_MQTT
 #define MQTT_SERVIDOR "192.168.0.50"   // IP do servidor Ubuntu
-#define MQTT_PORTA    1883
+#define MQTT_PORTA    8291   // porta MQTT_PORTA da stack
 #define MQTT_TOPICO   "casa/sala/sensor"
 
 // ---------- Sensor: descomenta UM dos dois ----------

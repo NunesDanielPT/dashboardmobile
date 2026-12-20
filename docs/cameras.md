@@ -32,7 +32,7 @@ No PC, com o **VLC**: **Média → Abrir transmissão de rede** → cola o link.
 
 Em **Admin → Câmaras**:
 
-1. **Endereço do go2rtc visto pelo telemóvel:** `http://IP-DO-SERVIDOR:1984` (por exemplo `http://192.168.0.50:1984`).
+1. **Endereço do go2rtc visto pelo telemóvel:** `http://IP-DO-SERVIDOR:8292` (por exemplo `http://192.168.0.221:8292`).
 2. **Endereço do go2rtc visto pelo backend:** deixa `http://go2rtc:1984`.
 3. **+ Câmara** para cada uma: nome (ex.: “Entrada”) e o link RTSP.
 4. Em **Páginas e widgets**, nos widgets **Câmara**, escolhe qual câmara aparece em cada um.
@@ -42,7 +42,7 @@ No telemóvel, toca numa câmara para a ver em ecrã inteiro.
 
 ## 3. Confirmar no go2rtc
 
-Abre `http://IP-DO-SERVIDOR:1984` no browser do PC. Deves ver as câmaras na lista e conseguir abrir cada uma.
+Abre `http://IP-DO-SERVIDOR:8292` no browser do PC. Deves ver as câmaras na lista e conseguir abrir cada uma.
 
 ## Problemas comuns
 

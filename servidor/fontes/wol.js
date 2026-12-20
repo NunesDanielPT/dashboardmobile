@@ -33,7 +33,7 @@ export function enviarDireto(mac, broadcast = '255.255.255.255', porta = 9) {
 
 // Verifica se o ajudante está a responder (para o estado no admin)
 export async function verificarAjudante() {
-  const ajudante = process.env.WOL_AJUDANTE || 'http://host.docker.internal:9099';
+  const ajudante = process.env.WOL_AJUDANTE || 'http://host.docker.internal:8295';
   const r = await fetch(`${ajudante}/saude`, { signal: AbortSignal.timeout(3000) });
   if (!r.ok) throw new Error(`ajudante respondeu ${r.status}`);
 }
@@ -42,7 +42,7 @@ export async function verificarAjudante() {
 export async function ligar(config) {
   const { mac, broadcast } = config.gaming;
   pacoteMagico(mac); // valida o MAC antes
-  const ajudante = process.env.WOL_AJUDANTE || 'http://host.docker.internal:9099';
+  const ajudante = process.env.WOL_AJUDANTE || 'http://host.docker.internal:8295';
   try {
     const r = await fetch(`${ajudante}/acordar`, {
       method: 'POST',

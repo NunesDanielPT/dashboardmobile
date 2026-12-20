@@ -49,7 +49,7 @@ import android.widget.Toast;
  */
 public class MainActivity extends Activity {
 
-    private static final String URL_PADRAO = "http://192.168.0.221:8090";
+    private static final String URL_PADRAO = "http://192.168.0.221:8290";
     private static final String MODO_ESCURECER = "escurecer";
     private static final String MODO_BLOQUEAR = "bloquear";
 
